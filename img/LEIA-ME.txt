@@ -1,0 +1,10 @@
+Meu Jogo Bíblico — pasta de imagens
+====================================
+
+O site é 100% autossuficiente (SVG e emojis embutidos no index.html),
+então esta pasta é opcional. Use-a caso queira adicionar imagens reais
+no futuro (ex.: capa de compartilhamento, favicon .png etc.).
+
+Sugestões de arquivos:
+- favicon.png        (ícone da aba, 256x256)
+- og-cover.png       (imagem de compartilhamento em redes, 1200x630)

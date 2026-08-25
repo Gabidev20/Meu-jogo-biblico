@@ -1,0 +1,2161 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meu Jogo Bíblico — transforme uma lição do jw.org em jogos</title>
+<meta name="description" content="Cole um link oficial do jw.org e gere questionários e jogos bíblicos para crianças e adolescentes.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📖</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,600&display=swap" rel="stylesheet">
+<style>
+/* ===== Tokens ===== */
+:root{
+  --sky-top:#EAF3FF; --sky-bot:#FFF7EC;
+  --ink:#22314F; --ink-soft:#5A6B8C; --line:#E4E9F4;
+  --paper:#FFFFFF; --paper-2:#FBFCFF;
+  --grape:#6C4CE0;   /* questionário */
+  --coral:#FF6B6B;   /* balão */
+  --teal:#12B3A6;    /* caça-palavras */
+  --blue:#3B82F6;    /* forca */
+  --amber:#F5A524;   /* memória */
+  --leaf:#2FB37A;    /* dissertativas */
+  --rose:#EC4899;    /* verdadeiro/falso */
+  --kid:#6C4CE0;     /* cor do estudante ativo (dinâmica) */
+  --kid-ink:#ffffff;
+  --shadow:0 14px 30px rgba(34,49,79,.12);
+  --pop:0 6px 0 rgba(34,49,79,.14);
+  --r-lg:26px; --r-md:18px; --r-sm:12px;
+  --maxw:1080px;
+  --fdisplay:"Baloo 2", system-ui, sans-serif;
+  --fbody:"Nunito", system-ui, sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; font-family:var(--fbody); color:var(--ink);
+  background:linear-gradient(180deg,var(--sky-top) 0%, #F4F6FF 40%, var(--sky-bot) 100%);
+  background-attachment:fixed;
+  line-height:1.55; min-height:100vh;
+  overflow-x:hidden;
+}
+h1,h2,h3,h4{font-family:var(--fdisplay); line-height:1.12; margin:0; font-weight:800; letter-spacing:.2px}
+p{margin:0}
+button{font-family:inherit; cursor:pointer}
+a{color:var(--grape)}
+:focus-visible{outline:3px solid var(--kid); outline-offset:2px; border-radius:8px}
+
+/* ===== Ambient sky decoration ===== */
+.sky-decor{position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden}
+.cloud{position:absolute; width:150px; height:52px; background:#fff; border-radius:60px; opacity:.55;
+  box-shadow:38px 8px 0 -6px #fff, 82px 2px 0 -12px #fff;}
+.cloud.c1{top:12%; left:-10%; animation:drift 60s linear infinite}
+.cloud.c2{top:34%; left:-20%; transform:scale(.7); animation:drift 90s linear infinite; animation-delay:-30s}
+.cloud.c3{top:8%; left:-30%; transform:scale(1.2); opacity:.4; animation:drift 120s linear infinite; animation-delay:-60s}
+@keyframes drift{to{left:120%}}
+@media (prefers-reduced-motion:reduce){.cloud{animation:none!important}}
+
+/* ===== Shell ===== */
+.wrap{position:relative; z-index:1; max-width:var(--maxw); margin:0 auto; padding:0 18px}
+
+/* ===== Header ===== */
+.top{display:flex; align-items:center; justify-content:space-between; gap:14px; padding:18px 0 6px; flex-wrap:wrap}
+.brand{display:flex; align-items:center; gap:12px; text-decoration:none; color:inherit}
+.brand .badge{width:46px; height:46px; border-radius:14px; display:grid; place-items:center;
+  background:radial-gradient(circle at 40% 30%, #FFE7A6, #F5A524); box-shadow:var(--pop); font-size:26px; flex:none}
+.brand .wordmark{display:flex; flex-direction:column; line-height:1}
+.brand .wordmark b{font-family:var(--fdisplay); font-size:1.5rem; font-weight:800}
+.brand .wordmark span{font-size:.72rem; color:var(--ink-soft); font-weight:700; letter-spacing:.4px}
+
+.student-chip{display:inline-flex; align-items:center; gap:9px; border:2.5px solid var(--kid);
+  background:var(--paper); color:var(--ink); border-radius:999px; padding:7px 15px 7px 9px; font-weight:800;
+  font-size:.95rem; box-shadow:0 4px 0 rgba(34,49,79,.08); transition:transform .12s}
+.student-chip:hover{transform:translateY(-2px)}
+.student-chip .av{width:30px; height:30px; border-radius:50%; display:grid; place-items:center; font-size:18px;
+  background:var(--kid); color:#fff}
+.student-chip .lbl small{display:block; font-size:.62rem; font-weight:700; color:var(--ink-soft); letter-spacing:.3px; text-transform:uppercase}
+
+/* ===== Hero / generator ===== */
+.hero{text-align:center; padding:26px 0 8px; position:relative}
+.eyebrow{display:inline-flex; align-items:center; gap:8px; background:var(--paper); border:2px solid var(--line);
+  border-radius:999px; padding:6px 14px; font-weight:800; font-size:.78rem; color:var(--grape); letter-spacing:.3px; box-shadow:0 3px 0 rgba(34,49,79,.05)}
+.hero h1{font-size:clamp(2rem,6vw,3.4rem); margin:16px auto 6px; max-width:16ch}
+.hero h1 .hl{color:var(--grape)}
+.hero .sub{color:var(--ink-soft); font-size:clamp(1rem,2.4vw,1.18rem); font-weight:600; max-width:44ch; margin:0 auto}
+
+/* signature: caderno de estudo que "ganha um visto" ao gerar a lição */
+.mark-stage{position:relative; width:min(300px,68vw); margin:6px auto -4px; height:168px}
+.mark{width:100%; height:100%; display:block; overflow:visible}
+.mark .sparks{opacity:0; transform-origin:center; transition:opacity .5s}
+.mark .check{fill:none; stroke:#2FB37A; stroke-width:11; stroke-linecap:round; stroke-linejoin:round;
+  stroke-dasharray:95; stroke-dashoffset:95; transition:stroke-dashoffset .6s ease .15s}
+.mark.on .check{stroke-dashoffset:0}
+.mark.on .sparks{opacity:1; animation:twinkle 2.6s ease-in-out infinite}
+.mark.on .page{animation:nudge .5s ease}
+@keyframes twinkle{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.12)}}
+@keyframes nudge{0%{transform:rotate(-4deg) translateY(4px)}100%{transform:rotate(-4deg) translateY(0)}}
+@media (prefers-reduced-motion:reduce){.mark.on .sparks,.mark.on .page{animation:none}}
+
+/* biblioteca pronta (catálogo dos 2 livros) */
+.library{max-width:640px; margin:16px auto 0; background:var(--paper); border:2.5px solid var(--line);
+  border-radius:var(--r-lg); box-shadow:var(--shadow); padding:18px; text-align:left}
+.library > .cap{font-size:.8rem; font-weight:800; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.5px; margin-bottom:12px}
+.library > .cap b{color:var(--grape)}
+.book-tabs{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px}
+.book-tab{flex:1 1 200px; border:2.5px solid var(--line); background:var(--paper-2); border-radius:16px; padding:12px 14px;
+  text-align:left; transition:transform .1s, border-color .1s, background .1s; display:flex; gap:11px; align-items:center}
+.book-tab:hover{transform:translateY(-2px)}
+.book-tab.on{border-color:var(--grape); background:#F4F1FF}
+.book-tab .bemo{width:40px; height:40px; border-radius:12px; display:grid; place-items:center; font-size:22px; flex:none;
+  background:linear-gradient(135deg,#FFF0D6,#FFE0A6)}
+.book-tab .binfo b{display:block; font-family:var(--fdisplay); font-size:.98rem; line-height:1.1}
+.book-tab .binfo small{color:var(--ink-soft); font-weight:700; font-size:.76rem}
+.lesson-search{width:100%; border:2.5px solid var(--line); border-radius:12px; padding:11px 14px; font-family:inherit;
+  font-weight:700; font-size:.95rem; color:var(--ink); background:var(--paper-2); margin-bottom:10px}
+.lesson-scroll{max-height:280px; overflow-y:auto; border:2px solid var(--line); border-radius:14px; padding:6px}
+.lesson-sec{font-family:var(--fdisplay); font-weight:800; font-size:.78rem; color:var(--grape); text-transform:uppercase;
+  letter-spacing:.4px; padding:10px 10px 4px; position:sticky; top:0; background:var(--paper)}
+.lesson-row{display:flex; gap:10px; align-items:center; width:100%; text-align:left; border:none; background:none;
+  padding:9px 10px; border-radius:10px; font-family:inherit; font-weight:700; color:var(--ink); font-size:.92rem; transition:background .1s}
+.lesson-row:hover{background:#F4F1FF}
+.lesson-row .rn{width:30px; height:30px; border-radius:9px; background:var(--line); color:var(--ink); display:grid; place-items:center;
+  font-family:var(--fdisplay); font-weight:800; font-size:.8rem; flex:none}
+.lesson-row .rt{flex:1; min-width:0}
+.lesson-none{padding:16px; text-align:center; color:var(--ink-soft); font-weight:700}
+
+/* generator card */
+.gen{max-width:640px; margin:20px auto 0; background:var(--paper); border:2.5px solid var(--line);
+  border-radius:var(--r-lg); box-shadow:var(--shadow); padding:20px}
+.gen label{display:block; text-align:left; font-weight:800; margin:0 0 8px; font-size:.95rem}
+.gen .field{display:flex; gap:10px; flex-wrap:wrap}
+.gen input[type=url]{flex:1 1 260px; min-width:0; font-size:1rem; font-family:inherit; font-weight:700; color:var(--ink);
+  border:2.5px solid var(--line); border-radius:14px; padding:14px 16px; background:var(--paper-2); transition:border-color .15s}
+.gen input[type=url]::placeholder{color:#9aa7c2; font-weight:600}
+.gen input.valid{border-color:var(--leaf)}
+.gen input.invalid{border-color:var(--coral)}
+.btn{border:none; border-radius:14px; padding:14px 22px; font-weight:800; font-size:1rem; color:#fff;
+  background:var(--grape); box-shadow:0 6px 0 #4b2fb0; transition:transform .1s, box-shadow .1s; white-space:nowrap}
+.btn:hover{transform:translateY(-1px)}
+.btn:active{transform:translateY(4px); box-shadow:0 2px 0 #4b2fb0}
+.btn[disabled]{opacity:.5; cursor:not-allowed; box-shadow:0 6px 0 #4b2fb0}
+.btn.big{padding:16px 26px; font-size:1.08rem}
+.btn.ghost{background:var(--paper); color:var(--ink); box-shadow:0 4px 0 var(--line); border:2.5px solid var(--line)}
+.btn.ghost:active{box-shadow:0 1px 0 var(--line)}
+.gen .msg{min-height:22px; text-align:left; margin-top:12px; font-weight:800; font-size:.92rem; display:flex; align-items:center; gap:8px}
+.gen .msg.ok{color:var(--leaf)}
+.gen .msg.err{color:#E04545}
+.gen .msg.hint{color:var(--ink-soft); font-weight:700}
+.samples{margin-top:14px; text-align:left}
+.samples .cap{font-size:.78rem; font-weight:800; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.5px; margin-bottom:8px}
+.samples .chips{display:flex; gap:8px; flex-wrap:wrap}
+.chip-btn{border:2px solid var(--line); background:var(--paper-2); border-radius:999px; padding:7px 13px; font-weight:800; font-size:.86rem; color:var(--grape); transition:transform .1s, background .1s}
+.chip-btn:hover{transform:translateY(-2px); background:#fff}
+
+/* ===== Lesson summary ===== */
+#lesson{display:none; margin-top:34px}
+#lesson.show{display:block; animation:rise .5s cubic-bezier(.2,.8,.2,1)}
+@keyframes rise{from{opacity:0; transform:translateY(18px)}to{opacity:1; transform:none}}
+.lesson-card{background:var(--paper); border:2.5px solid var(--line); border-radius:var(--r-lg); box-shadow:var(--shadow);
+  padding:22px; display:flex; gap:20px; align-items:center; flex-wrap:wrap}
+.lesson-card .emo{width:76px; height:76px; border-radius:20px; display:grid; place-items:center; font-size:40px; flex:none;
+  background:linear-gradient(135deg,#FFF0D6,#FFE0A6); box-shadow:var(--pop)}
+.lesson-card .meta{flex:1 1 240px; min-width:0}
+.lesson-card .tags{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:6px}
+.tag{font-size:.72rem; font-weight:800; padding:4px 10px; border-radius:999px; text-transform:uppercase; letter-spacing:.4px}
+.tag.src{background:#EAF0FF; color:var(--grape)}
+.tag.kind{background:#E7F7F0; color:var(--leaf)}
+.tag.count{background:#FFF0E6; color:#E07A2A}
+.lesson-card h2{font-size:1.55rem}
+.lesson-card .verse{color:var(--ink-soft); font-weight:700; font-style:italic; margin-top:4px; font-size:.95rem}
+.lesson-card .verse b{color:var(--ink); font-style:normal}
+.lesson-card .src-link{font-size:.8rem; margin-top:8px; display:inline-block; word-break:break-all; font-weight:700}
+.lesson-actions{display:flex; gap:12px; flex-wrap:wrap; margin-top:18px}
+
+/* ===== Games hub ===== */
+.hub-head{margin:40px 0 6px; text-align:center}
+.hub-head h2{font-size:clamp(1.5rem,4vw,2.1rem)}
+.hub-head p{color:var(--ink-soft); font-weight:700; margin-top:4px}
+.trail{position:relative; margin-top:26px; display:grid; grid-template-columns:repeat(3,1fr); gap:20px}
+@media (max-width:820px){.trail{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:520px){.trail{grid-template-columns:1fr}}
+.game-card{position:relative; background:var(--paper); border:3px solid var(--gc,#ccc); border-radius:var(--r-lg);
+  padding:20px 18px 18px; box-shadow:0 8px 0 color-mix(in srgb, var(--gc) 22%, #d8dcea); text-align:left;
+  transition:transform .14s, box-shadow .14s; overflow:hidden}
+.game-card:hover{transform:translateY(-4px); box-shadow:0 12px 0 color-mix(in srgb, var(--gc) 26%, #d8dcea)}
+.game-card:active{transform:translateY(2px); box-shadow:0 4px 0 color-mix(in srgb, var(--gc) 22%, #d8dcea)}
+.game-card .num{position:absolute; top:14px; right:14px; width:26px; height:26px; border-radius:50%;
+  background:var(--gc); color:#fff; font-family:var(--fdisplay); font-weight:800; font-size:.85rem; display:grid; place-items:center}
+.game-card .ico{width:60px; height:60px; border-radius:18px; display:grid; place-items:center; font-size:32px;
+  background:color-mix(in srgb, var(--gc) 15%, #fff); margin-bottom:12px}
+.game-card h3{font-size:1.22rem; color:var(--gc)}
+.game-card p{font-size:.9rem; color:var(--ink-soft); font-weight:600; margin-top:4px}
+.game-card .play{margin-top:14px; display:inline-flex; align-items:center; gap:6px; font-weight:800; color:var(--gc); font-size:.9rem}
+.locked{opacity:.55}
+.locked-note{text-align:center; margin-top:8px; color:var(--ink-soft); font-weight:700}
+
+/* ===== Footer ===== */
+.foot{margin:56px 0 30px; text-align:center; color:var(--ink-soft); font-weight:700; font-size:.86rem}
+.foot .note{max-width:60ch; margin:0 auto 10px; font-weight:600; background:var(--paper); border:2px dashed var(--line); border-radius:16px; padding:12px 16px}
+
+/* ===== Modals / overlays ===== */
+.overlay{position:fixed; inset:0; z-index:50; background:rgba(20,28,48,.55); backdrop-filter:blur(3px);
+  display:none; align-items:flex-start; justify-content:center; padding:20px; overflow-y:auto}
+.overlay.show{display:flex; animation:fade .2s}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.sheet{background:var(--paper); border-radius:var(--r-lg); box-shadow:0 30px 60px rgba(0,0,0,.3); width:100%;
+  max-width:680px; margin:auto; border:3px solid #fff; position:relative}
+.sheet-head{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:18px 20px; border-bottom:2px solid var(--line); position:sticky; top:0; background:var(--paper); border-radius:var(--r-lg) var(--r-lg) 0 0; z-index:2}
+.sheet-head h3{font-size:1.3rem}
+.sheet-body{padding:20px}
+.x{border:none; background:var(--line); color:var(--ink); width:38px; height:38px; border-radius:50%; font-size:1.2rem; font-weight:800; flex:none; transition:background .12s}
+.x:hover{background:#d7deee}
+
+/* students */
+.stu-list{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; margin-bottom:20px}
+.stu{border:2.5px solid var(--line); border-radius:var(--r-md); padding:14px; text-align:center; position:relative; background:var(--paper-2)}
+.stu.active{border-color:var(--sc); box-shadow:0 0 0 3px color-mix(in srgb,var(--sc) 25%,#fff)}
+.stu .av{width:52px; height:52px; border-radius:50%; margin:0 auto 8px; display:grid; place-items:center; font-size:28px; background:var(--sc); color:#fff}
+.stu b{display:block; font-family:var(--fdisplay); font-size:1rem}
+.stu small{color:var(--ink-soft); font-weight:700}
+.stu .row{display:flex; gap:6px; justify-content:center; margin-top:10px}
+.stu .mini{border:none; background:var(--line); border-radius:9px; padding:6px 10px; font-weight:800; font-size:.78rem; color:var(--ink)}
+.stu .mini.sel{background:var(--sc); color:#fff}
+.stu-empty{grid-column:1/-1; text-align:center; color:var(--ink-soft); font-weight:700; padding:16px; border:2px dashed var(--line); border-radius:var(--r-md)}
+
+.form-grid{display:grid; gap:14px}
+.form-grid .fg label{font-weight:800; font-size:.9rem; display:block; margin-bottom:6px}
+.form-grid input[type=text]{width:100%; border:2.5px solid var(--line); border-radius:12px; padding:12px 14px; font-family:inherit; font-weight:700; font-size:1rem; color:var(--ink)}
+.seg{display:flex; gap:8px}
+.seg button{flex:1; border:2.5px solid var(--line); background:var(--paper-2); border-radius:12px; padding:11px; font-weight:800; color:var(--ink-soft)}
+.seg button.on{border-color:var(--grape); background:#F1EDFF; color:var(--grape)}
+.swatches{display:flex; gap:8px; flex-wrap:wrap; align-items:center}
+.swatch{width:34px; height:34px; border-radius:50%; border:3px solid #fff; box-shadow:0 0 0 2px var(--line); cursor:pointer}
+.swatch.on{box-shadow:0 0 0 3px var(--ink)}
+.emoji-pick{display:flex; gap:6px; flex-wrap:wrap}
+.emoji-pick button{width:44px; height:44px; border-radius:12px; border:2.5px solid var(--line); background:var(--paper-2); font-size:22px}
+.emoji-pick button.on{border-color:var(--grape); background:#F1EDFF; transform:scale(1.05)}
+
+/* ===== Game arena ===== */
+#arena .sheet{max-width:760px}
+.arena-body{padding:0}
+.arena-top{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:16px 20px; border-bottom:2px solid var(--line); background:var(--ac,#eee); color:#fff; border-radius:var(--r-lg) var(--r-lg) 0 0; position:sticky; top:0; z-index:2}
+.arena-top h3{font-size:1.2rem; display:flex; align-items:center; gap:8px}
+.arena-top .score{font-family:var(--fdisplay); font-weight:800; background:rgba(255,255,255,.25); padding:5px 12px; border-radius:999px; font-size:.92rem}
+.arena-top .x{background:rgba(255,255,255,.25); color:#fff}
+.arena-top .x:hover{background:rgba(255,255,255,.4)}
+.arena-main{padding:22px 20px 26px; min-height:300px}
+.progress{height:10px; background:var(--line); border-radius:999px; overflow:hidden; margin-bottom:18px}
+.progress > i{display:block; height:100%; background:var(--ac); border-radius:999px; transition:width .35s}
+
+.q-text{font-family:var(--fdisplay); font-size:1.3rem; font-weight:800; text-align:center; margin-bottom:18px; line-height:1.2}
+.opts{display:grid; gap:12px; max-width:520px; margin:0 auto}
+.opt{border:2.5px solid var(--line); background:var(--paper-2); border-radius:16px; padding:15px 18px; font-weight:800;
+  font-size:1.02rem; text-align:left; color:var(--ink); transition:transform .1s, border-color .1s, background .1s; display:flex; align-items:center; gap:12px}
+.opt:hover:not(:disabled){transform:translateY(-2px); border-color:var(--ac)}
+.opt .k{width:30px; height:30px; border-radius:9px; background:var(--line); display:grid; place-items:center; font-family:var(--fdisplay); font-weight:800; flex:none; font-size:.9rem}
+.opt.correct{border-color:var(--leaf); background:#E9F9F0; color:#127a4a}
+.opt.correct .k{background:var(--leaf); color:#fff}
+.opt.wrong{border-color:var(--coral); background:#FFECEC; color:#c23131}
+.opt.wrong .k{background:var(--coral); color:#fff}
+.opt:disabled{cursor:default}
+.feedback{text-align:center; margin-top:18px; font-weight:800; font-size:1.02rem; min-height:26px}
+.feedback .why{display:block; font-weight:700; color:var(--ink-soft); font-size:.9rem; margin-top:4px}
+.tf-btns{display:flex; gap:16px; justify-content:center; flex-wrap:wrap; margin-top:8px}
+.tf-btns .opt{flex:1 1 180px; justify-content:center; font-size:1.15rem; padding:22px}
+.next-wrap{text-align:center; margin-top:20px; min-height:52px}
+
+/* balloon */
+.balloon-field{position:relative; height:340px; display:flex; align-items:flex-end; justify-content:center; gap:14px; flex-wrap:wrap; padding-bottom:10px}
+.balloon{position:relative; width:104px; cursor:pointer; transition:transform .18s; align-self:flex-end}
+.balloon .bulb{width:96px; height:116px; border-radius:50% 50% 48% 48%; display:grid; place-items:center; color:#fff; font-weight:800; text-align:center; font-size:.9rem; padding:6px; box-shadow:inset -8px -8px 18px rgba(0,0,0,.14); position:relative}
+.balloon .bulb::after{content:""; position:absolute; bottom:-7px; left:50%; transform:translateX(-50%); border-left:7px solid transparent; border-right:7px solid transparent; border-top:9px solid currentColor}
+.balloon .str{width:2px; height:34px; background:#b9c2d8; margin:0 auto}
+.balloon:hover{transform:translateY(-6px)}
+.balloon.float{animation:bob 3s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+.balloon.pop{animation:popout .3s forwards}
+@keyframes popout{to{transform:scale(0) rotate(20deg); opacity:0}}
+.balloon.miss{animation:shake .4s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+@media (prefers-reduced-motion:reduce){.balloon.float{animation:none}}
+
+/* wordsearch */
+.ws-grid{display:grid; gap:3px; justify-content:center; margin:0 auto 16px; touch-action:manipulation; user-select:none}
+.ws-cell{width:clamp(24px,7.4vw,34px); height:clamp(24px,7.4vw,34px); border-radius:7px; border:none; background:var(--paper-2);
+  font-family:var(--fdisplay); font-weight:800; font-size:clamp(.8rem,3vw,1rem); color:var(--ink); display:grid; place-items:center}
+.ws-cell.sel{background:var(--amber); color:#fff}
+.ws-cell.found{background:color-mix(in srgb,var(--teal) 30%,#fff); color:#0a6b62}
+.ws-words{display:flex; gap:8px; flex-wrap:wrap; justify-content:center}
+.ws-word{border:2px solid var(--line); border-radius:999px; padding:6px 13px; font-weight:800; font-size:.86rem; background:var(--paper-2)}
+.ws-word.got{background:#E7F7F5; color:#0a6b62; border-color:var(--teal); text-decoration:line-through}
+
+/* hangman */
+.hm-wrap{display:flex; gap:22px; flex-wrap:wrap; align-items:center; justify-content:center}
+.hm-gallows{width:180px; height:200px; flex:none}
+.hm-gallows line, .hm-gallows path, .hm-gallows circle{stroke:var(--ink); stroke-width:6; stroke-linecap:round; fill:none}
+.hm-gallows .man *{opacity:0; transition:opacity .2s}
+.hm-right{flex:1 1 260px; min-width:240px}
+.hm-hint{background:#EAF2FF; border-radius:14px; padding:12px 15px; font-weight:800; color:var(--blue); margin-bottom:14px; font-size:.95rem}
+.hm-word{display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-bottom:18px}
+.hm-slot{width:34px; height:44px; border-bottom:5px solid var(--blue); font-family:var(--fdisplay); font-weight:800; font-size:1.5rem; display:grid; place-items:center; color:var(--ink)}
+.keys{display:grid; grid-template-columns:repeat(7,1fr); gap:6px; max-width:420px; margin:0 auto}
+.key{border:2px solid var(--line); background:var(--paper-2); border-radius:10px; padding:10px 0; font-family:var(--fdisplay); font-weight:800; font-size:1rem; color:var(--ink)}
+.key:disabled{opacity:.35}
+.key.hit{background:var(--leaf); color:#fff; border-color:var(--leaf)}
+.key.miss{background:var(--coral); color:#fff; border-color:var(--coral)}
+
+/* memory */
+.mem-grid{display:grid; gap:10px; justify-content:center; margin:0 auto}
+.mem-card{aspect-ratio:3/4; border-radius:14px; border:none; background:var(--amber); position:relative; cursor:pointer; perspective:600px; min-width:0}
+.mem-inner{position:absolute; inset:0; transition:transform .4s; transform-style:preserve-3d}
+.mem-card.flip .mem-inner{transform:rotateY(180deg)}
+.mem-face{position:absolute; inset:0; backface-visibility:hidden; border-radius:14px; display:grid; place-items:center; padding:8px; text-align:center; font-weight:800}
+.mem-front{background:linear-gradient(135deg,#FFD98A,#F5A524); color:#fff; font-size:1.6rem}
+.mem-back{background:var(--paper); border:2.5px solid var(--amber); color:var(--ink); transform:rotateY(180deg); font-size:.82rem; line-height:1.15}
+.mem-card.done .mem-back{background:#E9F9F0; border-color:var(--leaf); color:#127a4a}
+.mem-card.done{cursor:default}
+.mem-stats{text-align:center; font-weight:800; color:var(--ink-soft); margin-bottom:14px}
+
+/* essay */
+.essay-box textarea{width:100%; min-height:120px; border:2.5px solid var(--line); border-radius:16px; padding:14px; font-family:inherit; font-weight:600; font-size:1rem; color:var(--ink); resize:vertical}
+.essay-box textarea:focus{border-color:var(--leaf)}
+.essay-fb{margin-top:14px; border-radius:16px; padding:14px 16px; font-weight:700; display:none}
+.essay-fb.show{display:block; animation:fade .25s}
+.essay-fb.good{background:#E9F9F0; color:#127a4a}
+.essay-fb.tip{background:#FFF6E6; color:#9a6a12}
+
+/* result panel */
+.result{text-align:center; padding:10px}
+.result .big-emo{font-size:64px; animation:pop-in .5s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop-in{from{transform:scale(0)}to{transform:scale(1)}}
+.result h3{font-size:1.8rem; margin:8px 0 4px; color:var(--kid)}
+.result .stars{font-size:1.6rem; letter-spacing:4px; margin:6px 0}
+.result p{color:var(--ink-soft); font-weight:700; max-width:36ch; margin:0 auto 18px}
+.result .row{display:flex; gap:12px; justify-content:center; flex-wrap:wrap}
+
+/* confetti */
+#confetti{position:fixed; inset:0; z-index:80; pointer-events:none; overflow:hidden}
+.conf{position:absolute; width:11px; height:14px; border-radius:2px; will-change:transform; animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg); opacity:.9}}
+
+/* utility */
+.hidden{display:none!important}
+@media (max-width:520px){
+  .gen{padding:16px}
+  .lesson-card{padding:16px}
+  .keys{grid-template-columns:repeat(6,1fr)}
+}
+</style>
+</head>
+<body>
+<div class="sky-decor" aria-hidden="true">
+  <div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
+</div>
+
+<div class="wrap">
+  <!-- Header -->
+  <header class="top">
+    <a class="brand" href="#" onclick="return false">
+      <span class="badge">📖</span>
+      <span class="wordmark"><b>Meu Jogo Bíblico</b><span>aprender a Bíblia brincando</span></span>
+    </a>
+    <button class="student-chip" id="studentChip" aria-haspopup="dialog">
+      <span class="av" id="chipAv">🙂</span>
+      <span class="lbl"><small>Estudante</small><span id="chipName">Escolher estudante</span></span>
+    </button>
+  </header>
+
+  <!-- Hero + generator -->
+  <section class="hero">
+    <span class="eyebrow">✨ Fonte oficial: jw.org</span>
+    <div class="mark-stage">
+      <svg class="mark" id="heroMark" viewBox="0 0 240 200" aria-hidden="true">
+        <g class="sparks">
+          <path d="M190 40 l4 11 11 4 -11 4 -4 11 -4 -11 -11 -4 11 -4z" fill="#FFC93C"/>
+          <circle cx="212" cy="82" r="4.5" fill="#6C4CE0"/>
+          <circle cx="48" cy="58" r="5" fill="#12B3A6"/>
+        </g>
+        <g class="page">
+          <!-- página do caderno -->
+          <rect x="64" y="46" width="112" height="128" rx="13" fill="#fff" stroke="#E4E9F4" stroke-width="3"/>
+          <!-- lombada colorida -->
+          <rect x="64" y="46" width="17" height="128" rx="8" fill="#6C4CE0"/>
+          <!-- espiral no topo -->
+          <g fill="none" stroke="#9AA7C2" stroke-width="4" stroke-linecap="round">
+            <path d="M96 46 q0 -13 9 -13"/><path d="M116 46 q0 -13 9 -13"/>
+            <path d="M136 46 q0 -13 9 -13"/><path d="M156 46 q0 -13 9 -13"/>
+          </g>
+          <!-- linhas do caderno -->
+          <g stroke="#DCE3F2" stroke-width="3.4" stroke-linecap="round">
+            <line x1="94" y1="74" x2="162" y2="74"/><line x1="94" y1="94" x2="162" y2="94"/>
+            <line x1="94" y1="114" x2="162" y2="114"/><line x1="94" y1="134" x2="162" y2="134"/>
+            <line x1="94" y1="154" x2="140" y2="154"/>
+          </g>
+          <!-- visto verde (aparece ao gerar) -->
+          <path class="check" d="M99 112 l16 18 34 -44"/>
+        </g>
+        <!-- lápis -->
+        <g transform="rotate(36 168 150)">
+          <rect x="160" y="70" width="18" height="92" rx="3" fill="#F5A524"/>
+          <rect x="160" y="70" width="18" height="12" rx="3" fill="#EC6A9B"/>
+          <rect x="160" y="80" width="18" height="6" fill="#C9538A"/>
+          <polygon points="160,162 178,162 169,182" fill="#E7C39A"/>
+          <polygon points="165,173 173,173 169,182" fill="#3A3A3A"/>
+        </g>
+      </svg>
+    </div>
+    <h1>Cole um link e vire <span class="hl">jogo bíblico</span></h1>
+    <p class="sub">Pegue um artigo ou vídeo do <b>jw.org</b>, cole aqui e receba um questionário e 6 jogos prontos para estudar se divertindo.</p>
+
+    <form class="gen" id="genForm" autocomplete="off" novalidate>
+      <label for="linkInput">Link do jw.org</label>
+      <div class="field">
+        <input type="url" id="linkInput" inputmode="url" placeholder="https://www.jw.org/pt/...">
+        <button class="btn" type="submit" id="genBtn">Gerar lição ✏️</button>
+      </div>
+      <div class="msg hint" id="linkMsg">Aceitamos somente links do domínio oficial <b>jw.org</b>.</div>
+      <div class="samples">
+        <div class="cap">Não tem um link agora? Experimente:</div>
+        <div class="chips" id="sampleChips"></div>
+      </div>
+    </form>
+
+    <div class="library" id="library">
+      <div class="cap">📚 Ou escolha uma lição pronta dos <b>livros oficiais do jw.org</b></div>
+      <div class="book-tabs" id="bookTabs"></div>
+      <input type="search" class="lesson-search" id="lessonSearch" placeholder="🔎 Buscar lição pelo nome ou número...">
+      <div class="lesson-scroll" id="lessonScroll"></div>
+    </div>
+  </section>
+
+  <!-- Lesson summary + actions -->
+  <section id="lesson" aria-live="polite">
+    <div class="lesson-card">
+      <div class="emo" id="lsEmo">📖</div>
+      <div class="meta">
+        <div class="tags">
+          <span class="tag src">jw.org</span>
+          <span class="tag kind" id="lsKind">Artigo</span>
+          <span class="tag count" id="lsCount">0 perguntas</span>
+        </div>
+        <h2 id="lsTitle">Lição</h2>
+        <p class="verse" id="lsVerse"></p>
+        <a class="src-link" id="lsSrc" href="#" target="_blank" rel="noopener">🔗 abrir a lição no jw.org</a>
+      </div>
+    </div>
+    <div class="lesson-actions">
+      <button class="btn big" id="playQuiz" style="background:var(--grape);box-shadow:0 6px 0 #4b2fb0">▶️ Jogar o Questionário</button>
+      <button class="btn ghost big" id="editBtn">✏️ Editar perguntas</button>
+      <button class="btn ghost big" id="newBtn">🔁 Outro link</button>
+    </div>
+
+    <!-- Games hub -->
+    <div class="hub-head">
+      <h2>Central de Jogos 🎮</h2>
+      <p>Seis formatos criados a partir desta lição. Toque para jogar!</p>
+    </div>
+    <div class="trail" id="hub"></div>
+  </section>
+
+  <footer class="foot">
+    <p class="note">🔎 Este é um gerador de estudo: ele lê o tema do link do <b>jw.org</b> e monta perguntas e jogos sobre esse assunto bíblico. O conteúdo oficial completo está sempre no site do jw.org.</p>
+    <p>Feito com carinho para o estudo pessoal e em família · <b>meujogobiblico.com</b></p>
+  </footer>
+</div>
+
+<!-- Students modal -->
+<div class="overlay" id="studentsModal" role="dialog" aria-modal="true" aria-labelledby="stTitle">
+  <div class="sheet">
+    <div class="sheet-head"><h3 id="stTitle">👦 Estudantes</h3><button class="x" data-close="studentsModal" aria-label="Fechar">✕</button></div>
+    <div class="sheet-body">
+      <div class="stu-list" id="stuList"></div>
+      <h3 style="margin:6px 0 14px" id="formTitle">➕ Novo estudante</h3>
+      <form class="form-grid" id="stuForm">
+        <input type="hidden" id="stuId">
+        <div class="fg"><label for="stuName">Nome do estudante</label><input type="text" id="stuName" maxlength="24" placeholder="Ex.: Ana, Léo..." required></div>
+        <div class="fg"><label>Faixa etária</label>
+          <div class="seg" id="stuAge">
+            <button type="button" data-age="crianca" class="on">🧒 Criança</button>
+            <button type="button" data-age="adolescente">🧑 Adolescente</button>
+          </div>
+        </div>
+        <div class="fg"><label>Cor favorita</label>
+          <div class="swatches" id="stuColors"></div>
+        </div>
+        <div class="fg"><label>Emoji favorito</label>
+          <div class="emoji-pick" id="stuEmojis"></div>
+        </div>
+        <div class="row" style="display:flex;gap:12px;flex-wrap:wrap">
+          <button class="btn" type="submit" id="stuSave">Salvar estudante</button>
+          <button class="btn ghost" type="button" id="stuCancel">Limpar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Editor modal -->
+<div class="overlay" id="editorModal" role="dialog" aria-modal="true" aria-labelledby="edTitle">
+  <div class="sheet">
+    <div class="sheet-head"><h3 id="edTitle">✏️ Editar conteúdo</h3><button class="x" data-close="editorModal" aria-label="Fechar">✕</button></div>
+    <div class="sheet-body" id="editorBody"></div>
+  </div>
+</div>
+
+<!-- Game arena -->
+<div class="overlay" id="arena" role="dialog" aria-modal="true" aria-labelledby="arenaTitle">
+  <div class="sheet">
+    <div class="arena-top" id="arenaTop">
+      <h3 id="arenaTitle">Jogo</h3>
+      <span class="score" id="arenaScore"></span>
+      <button class="x" data-close="arena" aria-label="Fechar jogo">✕</button>
+    </div>
+    <div class="arena-main" id="arenaMain"></div>
+  </div>
+</div>
+
+<div id="confetti" aria-hidden="true"></div>
+
+<script>
+"use strict";
+/* ============================================================
+   Meu Jogo Bíblico — app de página única (sem dependências)
+   ============================================================ */
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+const REDUCE = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const noAcc = s => s.normalize('NFD').replace(/[̀-ͯ]/g,'');
+const gridWord = w => noAcc(w).toUpperCase().replace(/[^A-Z]/g,'');
+const shuffle = a => { const x=[...a]; for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];} return x; };
+const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- Biblioteca de conteúdo (temas bíblicos) ----------
+   Cada tema alimenta os 6 jogos + o questionário.
+   mc = múltipla escolha {q, o[4], a=índice correto, hint}
+   tf = verdadeiro/falso {s, a=bool, why}
+   essay = dissertativa {q, kw[], guide}
+   kw = palavras da lição {w, hint}   (forca / caça-palavras / balões)
+   pairs = pares p/ memória [esquerda, direita]
+   match = pistas no link do jw.org p/ identificar o tema             */
+const TOPICS = [
+ {id:'criacao', title:'A Criação', emoji:'🌍',
+  verse:{t:'No princípio, Deus criou os céus e a terra.', r:'Gênesis 1:1'},
+  match:['criacao','criar','genesis','eden','adao','adam','eva','paraiso','creation','jardim'],
+  mc:[
+   {q:"O que Jeová criou no primeiro 'dia'?", o:["A luz","Os peixes","O Sol e a Lua","As plantas"], a:0, hint:"Gênesis 1:3 — 'Haja luz'"},
+   {q:"Qual era o nome do jardim do primeiro casal?", o:["Éden","Belém","Nínive","Canaã"], a:0, hint:"Um jardim lindo (Gênesis 2:8)"},
+   {q:"Quem foi o primeiro homem criado?", o:["Adão","Noé","Abraão","Moisés"], a:0, hint:"Seu nome lembra 'terra'"},
+   {q:"Quem foi a primeira mulher?", o:["Eva","Sara","Rute","Ester"], a:0, hint:"A esposa de Adão"},
+   {q:"Em quantos 'dias' a Bíblia divide a criação?", o:["Seis","Três","Dez","Doze"], a:0, hint:"E depois veio o descanso"},
+   {q:"O que Deus fez no sétimo 'dia'?", o:["Descansou","Criou o mar","Criou o homem","Criou a luz"], a:0, hint:"Um dia de descanso"},
+   {q:"Quem criou o céu e a terra?", o:["Jeová Deus","Os anjos","Adão","O Sol"], a:0, hint:"O nome de Deus (Gênesis 1:1)"},
+   {q:"Que trabalho Deus deu a Adão no jardim?", o:["Cuidar do jardim","Construir uma arca","Pescar","Governar reis"], a:0, hint:"Cultivar e cuidar (Gênesis 2:15)"},
+   {q:"O que Adão deu a cada animal?", o:["Um nome","Comida","Uma casa","Roupas"], a:0, hint:"Ele deu nome a todos (Gênesis 2:19)"},
+   {q:"Como Deus achou tudo o que criou?", o:["Muito bom","Vazio","Triste","Frio"], a:0, hint:"Ele viu que era 'muito bom'"}
+  ],
+  tf:[
+   {s:"Deus criou tudo em apenas um dia.", a:false, why:"A Bíblia descreve seis 'dias' de criação."},
+   {s:"Adão e Eva foram o primeiro casal.", a:true, why:""},
+   {s:"O jardim deles se chamava Éden.", a:true, why:""},
+   {s:"A luz foi criada por último.", a:false, why:"A luz veio no primeiro 'dia'."},
+   {s:"Deus mandou Adão cuidar do jardim.", a:true, why:""}
+  ],
+  essay:[
+   {q:"Por que você acha que Jeová criou tantos animais e plantas diferentes?", kw:["amor","cuidado","beleza","alegr","sabedoria","present","feliz"], guide:"Isso mostra o amor, o cuidado e a sabedoria de Jeová."},
+   {q:"O que você mais gosta na natureza que Deus criou?", kw:["animal","flor","mar","estrela","céu","ceu","árvore","arvore","sol","montanha"], guide:"Pode ser qualquer parte da criação — animais, flores, estrelas..."},
+   {q:"Como podemos cuidar da Terra que Deus nos deu?", kw:["cuidar","limpo","lixo","plantar","animais","respeit","água","agua"], guide:"Cuidando dos animais, mantendo tudo limpo, plantando árvores..."}
+  ],
+  kw:[
+   {w:'CRIAÇÃO', hint:"Quando Deus fez todas as coisas"},
+   {w:'LUZ', hint:"A primeira coisa criada"},
+   {w:'ÉDEN', hint:"O jardim do primeiro casal"},
+   {w:'ADÃO', hint:"O primeiro homem"},
+   {w:'EVA', hint:"A primeira mulher"},
+   {w:'ANIMAIS', hint:"Adão deu nomes a eles"},
+   {w:'DESCANSO', hint:"O que Deus fez no 7º dia"},
+   {w:'TERRA', hint:"O planeta que Deus preparou"}
+  ],
+  pairs:[["Primeiro homem","Adão"],["Primeira mulher","Eva"],["O jardim","Éden"],["1º dia","A luz"],["7º dia","Descanso"]]
+ },
+
+ {id:'noe', title:'Noé e o Dilúvio', emoji:'🌈',
+  verse:{t:'Noé fez conforme tudo o que Deus lhe havia ordenado.', r:'Gênesis 6:22'},
+  match:['noe','noah','arca','ark','diluvio','flood'],
+  mc:[
+   {q:"O que Jeová mandou Noé construir?", o:["Uma arca","Um templo","Uma cidade","Um navio de guerra"], a:0, hint:"Um grande barco de madeira"},
+   {q:"Por quantos dias e noites choveu?", o:["40","7","100","12"], a:0, hint:"Quarenta (Gênesis 7:12)"},
+   {q:"Que sinal Jeová pôs no céu como promessa?", o:["O arco-íris","Uma estrela","O trovão","A lua cheia"], a:0, hint:"Aparece depois da chuva"},
+   {q:"Que ave voltou com uma folha de oliveira?", o:["A pomba","O corvo","A águia","A galinha"], a:0, hint:"Sinal de que as águas baixavam"},
+   {q:"Por que veio o Dilúvio?", o:["A maldade dos homens","Para fazer frio","Para criar peixes","Para testar a chuva"], a:0, hint:"A Terra estava cheia de violência"},
+   {q:"Quantos filhos de Noé entraram na arca?", o:["Três","Um","Sete","Doze"], a:0, hint:"Sem, Cão e Jafé"},
+   {q:"O que Noé fez que agradou a Deus?", o:["Obedeceu","Fugiu","Discutiu","Escondeu-se"], a:0, hint:"Obedeceu mesmo sendo difícil"},
+   {q:"O que entrou na arca além da família?", o:["Animais","Ouro","Soldados","Reis"], a:0, hint:"Animais de toda espécie"},
+   {q:"Depois do Dilúvio, o que a família fez?", o:["Agradeceu a Jeová","Fez outra arca","Voltou à cidade","Nada"], a:0, hint:"Ofereceram gratidão a Deus"}
+  ],
+  tf:[
+   {s:"Noé construiu a arca sozinho e bem rápido.", a:false, why:"Levou muitos anos, com a ajuda da família."},
+   {s:"Choveu por quarenta dias e quarenta noites.", a:true, why:""},
+   {s:"O arco-íris é a promessa de nunca mais um dilúvio global.", a:true, why:""},
+   {s:"Noé desobedeceu a Deus.", a:false, why:"Noé obedeceu em tudo."},
+   {s:"Uma pomba voltou com uma folha de oliveira.", a:true, why:""}
+  ],
+  essay:[
+   {q:"O que aprendemos com a obediência de Noé?", kw:["obedec","confi","paciên","pacien","fé","fe","ouvir","jeová","jeova"], guide:"Que vale a pena obedecer a Jeová e ter paciência."},
+   {q:"Como Noé mostrou fé mesmo antes de chover?", kw:["fé","fe","confi","obedec","constru","acredit"], guide:"Ele confiou em Deus e construiu a arca antes da chuva."},
+   {q:"O que o arco-íris lembra você?", kw:["promessa","deus","jeová","jeova","fiel","cuida","paz","amor"], guide:"Que Jeová sempre cumpre suas promessas."}
+  ],
+  kw:[
+   {w:'ARCA', hint:"O grande barco de Noé"},
+   {w:'DILÚVIO', hint:"A grande inundação"},
+   {w:'POMBA', hint:"Voltou com uma folha"},
+   {w:'ARCOÍRIS', hint:"Sinal colorido no céu"},
+   {w:'NOÉ', hint:"O homem fiel que obedeceu"},
+   {w:'CHUVA', hint:"Caiu por 40 dias"},
+   {w:'ANIMAIS', hint:"Entraram na arca"}
+  ],
+  pairs:[["Noé construiu","A arca"],["Choveu por","40 dias"],["Sinal no céu","Arco-íris"],["Voltou com folha","A pomba"],["Filhos de Noé","Sem, Cão e Jafé"]]
+ },
+
+ {id:'davi', title:'Davi e Golias', emoji:'🎯',
+  verse:{t:'Vou contra ti em nome de Jeová dos exércitos.', r:'1 Samuel 17:45'},
+  match:['davi','david','golias','goliath','funda'],
+  mc:[
+   {q:"Com que arma Davi derrotou Golias?", o:["Funda e pedra","Espada","Lança","Arco e flecha"], a:0, hint:"Uma funda simples de pastor"},
+   {q:"Golias era um...", o:["Gigante","Rei","Profeta","Pastor"], a:0, hint:"Um guerreiro filisteu enorme"},
+   {q:"Qual era o trabalho de Davi quando jovem?", o:["Pastor de ovelhas","Pescador","Carpinteiro","Soldado"], a:0, hint:"Ele cuidava das ovelhas"},
+   {q:"Quantas pedras Davi pegou no riacho?", o:["Cinco","Uma","Dez","Três"], a:0, hint:"Cinco pedras lisas"},
+   {q:"Em quem Davi confiava para vencer?", o:["Em Jeová","Em si mesmo","No rei","Na sua força"], a:0, hint:"Ele confiou em Deus"},
+   {q:"Que instrumento Davi sabia tocar?", o:["Harpa","Trombeta","Tambor","Flauta"], a:0, hint:"Tocava e cantava a Jeová"},
+   {q:"O que Davi protegia das feras como pastor?", o:["As ovelhas","A cidade","O rei","O templo"], a:0, hint:"Ele defendia o rebanho"},
+   {q:"O que Davi se tornou mais tarde?", o:["Rei de Israel","Pescador","Sacerdote","Soldado comum"], a:0, hint:"Um bom rei"},
+   {q:"O que Davi disse antes de lutar?", o:["Que Jeová o ajudaria","Que ia fugir","Nada","Que tinha medo"], a:0, hint:"Falou com fé e coragem"}
+  ],
+  tf:[
+   {s:"Davi usou uma armadura pesada na luta.", a:false, why:"Ele preferiu a funda simples de pastor."},
+   {s:"Davi confiava em Jeová.", a:true, why:""},
+   {s:"Golias era um gigante filisteu.", a:true, why:""},
+   {s:"Davi ficou com medo e desistiu.", a:false, why:"Davi teve muita coragem."},
+   {s:"Davi cuidava de ovelhas.", a:true, why:""}
+  ],
+  essay:[
+   {q:"Como Davi mostrou coragem?", kw:["coragem","confi","jeová","jeova","fé","fe","enfrent","medo"], guide:"Ele enfrentou o gigante confiando em Jeová."},
+   {q:"O que fazer quando sentimos medo, como Davi?", kw:["orar","confi","jeová","jeova","coragem","ajuda","deus"], guide:"Podemos orar e confiar que Jeová nos ajuda."},
+   {q:"Por que Davi não precisou da armadura do rei?", kw:["jeová","jeova","confi","simples","funda","deus","fé","fe"], guide:"Porque confiava em Deus, não em armas."}
+  ],
+  kw:[
+   {w:'DAVI', hint:"O jovem pastor corajoso"},
+   {w:'GOLIAS', hint:"O gigante filisteu"},
+   {w:'FUNDA', hint:"A arma simples de Davi"},
+   {w:'PEDRA', hint:"O que Davi lançou"},
+   {w:'PASTOR', hint:"O trabalho de Davi"},
+   {w:'CORAGEM', hint:"O que Davi teve"},
+   {w:'HARPA', hint:"Instrumento que Davi tocava"}
+  ],
+  pairs:[["Arma de Davi","Funda e pedra"],["O gigante","Golias"],["Davi confiava em","Jeová"],["Trabalho de Davi","Pastor"],["Pedras no riacho","Cinco"]]
+ },
+
+ {id:'jesus', title:'A vida de Jesus', emoji:'⭐',
+  verse:{t:'Deixem as crianças virem a mim.', r:'Marcos 10:14'},
+  match:['jesus','cristo','christ','belem','nazare','evangelho'],
+  mc:[
+   {q:"Em que cidade Jesus nasceu?", o:["Belém","Jerusalém","Roma","Egito"], a:0, hint:"Uma cidade pequena (Mateus 2:1)"},
+   {q:"Como se chamava a mãe de Jesus?", o:["Maria","Marta","Rute","Ana"], a:0, hint:"Uma jovem humilde"},
+   {q:"Jesus alimentou uma multidão com pães e...", o:["Peixes","Frutas","Só pão","Carne"], a:0, hint:"Um grande milagre"},
+   {q:"Qual era o trabalho de Jesus antes de ensinar?", o:["Carpinteiro","Pescador","Médico","Soldado"], a:0, hint:"Trabalhava com madeira (Marcos 6:3)"},
+   {q:"Jesus ensinou a orar a quem?", o:["Ao Pai, Jeová","A ele mesmo","Aos anjos","Ao rei"], a:0, hint:"Ao seu Pai celestial"},
+   {q:"Como Jesus tratava as crianças?", o:["Com amor e carinho","Ignorava","Com raiva","Mandava embora"], a:0, hint:"Ele as abraçava e ensinava"},
+   {q:"O que Jesus fazia com os doentes?", o:["Curava","Ignorava","Cobrava","Fugia"], a:0, hint:"Ele curava muitas pessoas"},
+   {q:"Qual é o ensino mais importante de Jesus?", o:["Amar a Deus e ao próximo","Ficar rico","Vencer guerras","Construir templos"], a:0, hint:"Amor (Mateus 22:37-39)"},
+   {q:"Onde Jesus cresceu?", o:["Nazaré","Belém","Roma","Nínive"], a:0, hint:"Uma cidade da Galileia"}
+  ],
+  tf:[
+   {s:"Jesus nasceu em Belém.", a:true, why:""},
+   {s:"Jesus não gostava de crianças.", a:false, why:"Ele amava as crianças."},
+   {s:"Jesus curou muitas pessoas doentes.", a:true, why:""},
+   {s:"Jesus ensinou a amar o próximo.", a:true, why:""},
+   {s:"Jesus ensinou a orar a Jeová.", a:true, why:""}
+  ],
+  essay:[
+   {q:"O que você mais admira em Jesus?", kw:["amor","bondade","curav","ensin","ajud","paciên","pacien","humild","gentil"], guide:"Seu amor, sua bondade e como ele ajudava as pessoas."},
+   {q:"Como podemos imitar o amor de Jesus?", kw:["ajud","amar","bondad","perdo","partilh","gentil","carinho"], guide:"Sendo bondosos, ajudando os outros e perdoando."},
+   {q:"Por que Jesus ensinava com histórias fáceis?", kw:["ensin","entend","simples","aprend","gostav","exemplo"], guide:"Para que todos pudessem entender e aprender."}
+  ],
+  kw:[
+   {w:'JESUS', hint:"O Filho de Deus, o Grande Mestre"},
+   {w:'BELÉM', hint:"Cidade onde Jesus nasceu"},
+   {w:'MARIA', hint:"A mãe de Jesus"},
+   {w:'AMOR', hint:"O maior ensino de Jesus"},
+   {w:'MILAGRE', hint:"Coisa maravilhosa que Jesus fazia"},
+   {w:'CURAR', hint:"O que Jesus fazia com os doentes"},
+   {w:'PEIXES', hint:"Multiplicou junto com os pães"}
+  ],
+  pairs:[["Jesus nasceu em","Belém"],["Mãe de Jesus","Maria"],["Maior ensino","Amor"],["Trabalho de Jesus","Carpinteiro"],["Multiplicou","Pães e peixes"]]
+ },
+
+ {id:'daniel', title:'Daniel na cova dos leões', emoji:'🦁',
+  verse:{t:'O meu Deus enviou o seu anjo e fechou a boca dos leões.', r:'Daniel 6:22'},
+  match:['daniel','leao','leoes','lions','coragem','courage'],
+  mc:[
+   {q:"Daniel foi lançado numa cova de...", o:["Leões","Serpentes","Ursos","Lobos"], a:0, hint:"Daniel capítulo 6"},
+   {q:"O que Daniel continuou a fazer, mesmo proibido?", o:["Orar a Jeová","Cantar","Dormir","Comer"], a:0, hint:"Ele orava todos os dias"},
+   {q:"Quem protegeu Daniel dos leões?", o:["Jeová, por um anjo","O rei","Os soldados","Ninguém"], a:0, hint:"Deus fechou a boca dos leões"},
+   {q:"Quantas vezes por dia Daniel orava?", o:["Três","Uma","Dez","Sete"], a:0, hint:"De manhã, à tarde e à noite"},
+   {q:"Como Daniel mostrou coragem?", o:["Continuou fiel a Deus","Fugiu","Escondeu-se","Desobedeceu a Deus"], a:0, hint:"Não teve medo de ser fiel"},
+   {q:"O que aconteceu com Daniel na cova?", o:["Saiu sem nenhum arranhão","Ficou ferido","Sumiu","Adoeceu"], a:0, hint:"Deus o protegeu"},
+   {q:"Por que os invejosos queriam prejudicar Daniel?", o:["Ele era fiel e honesto","Ele era mau","Ele era rico","Ele mentia"], a:0, hint:"Não achavam nada de errado nele"},
+   {q:"O que o rei fez logo de manhã?", o:["Correu ver Daniel","Dormiu","Fugiu","Fez uma festa"], a:0, hint:"Ele torcia por Daniel"}
+  ],
+  tf:[
+   {s:"Daniel parou de orar por causa da lei.", a:false, why:"Ele continuou orando a Jeová."},
+   {s:"Um anjo fechou a boca dos leões.", a:true, why:""},
+   {s:"Daniel orava três vezes por dia.", a:true, why:""},
+   {s:"Daniel teve coragem de continuar fiel.", a:true, why:""},
+   {s:"Os leões machucaram Daniel.", a:false, why:"Ele saiu sem nenhum arranhão."}
+  ],
+  essay:[
+   {q:"Como podemos ser corajosos como Daniel?", kw:["orar","fiel","confi","jeová","jeova","coragem","certo","deus"], guide:"Fazendo o certo e orando, mesmo quando é difícil."},
+   {q:"Por que Daniel não teve medo?", kw:["confi","jeová","jeova","fé","fe","deus","proteg"], guide:"Porque confiava que Jeová cuidaria dele."},
+   {q:"O que ajuda você a fazer o certo quando zombam de você?", kw:["orar","amigo","confi","jeová","jeova","coragem","famíl","famil"], guide:"Orar, ter bons amigos e confiar em Jeová."}
+  ],
+  kw:[
+   {w:'DANIEL', hint:"Homem corajoso e fiel"},
+   {w:'LEÕES', hint:"Os animais da cova"},
+   {w:'CORAGEM', hint:"O que Daniel teve"},
+   {w:'ORAÇÃO', hint:"O que Daniel não parou de fazer"},
+   {w:'FÉ', hint:"A confiança de Daniel em Deus"},
+   {w:'ANJO', hint:"Fechou a boca dos leões"},
+   {w:'REI', hint:"Torceu por Daniel de manhã"}
+  ],
+  pairs:[["Cova dos","Leões"],["Daniel orava","3 vezes ao dia"],["Boca dos leões","Fechada por um anjo"],["Daniel era","Fiel e corajoso"],["Daniel confiava em","Jeová"]]
+ },
+
+ {id:'jonas', title:'Jonas e o grande peixe', emoji:'🐟',
+  verse:{t:'Jonas orou a Jeová, o seu Deus, de dentro do peixe.', r:'Jonas 2:1'},
+  match:['jonas','jonah','ninive','peixe'],
+  mc:[
+   {q:"Jonas foi engolido por um grande...", o:["Peixe","Tubarão","Barco","Polvo"], a:0, hint:"Jonas 1:17"},
+   {q:"Quantos dias Jonas ficou dentro do peixe?", o:["Três","Um","Sete","Dez"], a:0, hint:"Três dias e três noites"},
+   {q:"Para que cidade Jeová mandou Jonas pregar?", o:["Nínive","Belém","Jerusalém","Roma"], a:0, hint:"Uma cidade muito grande"},
+   {q:"O que Jonas fez primeiro, em vez de obedecer?", o:["Fugiu de barco","Orou","Foi a pé","Escondeu ouro"], a:0, hint:"Ele tentou fugir"},
+   {q:"O que Jonas fez dentro do peixe?", o:["Orou a Jeová","Só dormiu","Só chorou","Cantou alto"], a:0, hint:"Ele pediu ajuda a Deus"},
+   {q:"O que o povo de Nínive fez ao ouvir Jonas?", o:["Arrependeu-se","Riu","Fugiu","Nada"], a:0, hint:"Eles mudaram o proceder"},
+   {q:"O que aprendemos com Jonas?", o:["Obedecer a Jeová","Fugir dos problemas","Guardar rancor","Ficar bravo"], a:0, hint:"Vale a pena obedecer a Deus"},
+   {q:"O que aconteceu depois que Jonas orou?", o:["O peixe o soltou na terra","Ele afundou","Nada","Virou rei"], a:0, hint:"O peixe o pôs em terra seca"}
+  ],
+  tf:[
+   {s:"Jonas obedeceu a Deus logo na primeira vez.", a:false, why:"Ele fugiu primeiro."},
+   {s:"Um grande peixe engoliu Jonas.", a:true, why:""},
+   {s:"Jonas ficou três dias dentro do peixe.", a:true, why:""},
+   {s:"O povo de Nínive se arrependeu.", a:true, why:""},
+   {s:"Jonas orou dentro do peixe.", a:true, why:""}
+  ],
+  essay:[
+   {q:"Por que é melhor obedecer a Jeová logo?", kw:["obedec","melhor","evita","problema","feliz","certo","paz"], guide:"Assim evitamos problemas e agradamos a Jeová."},
+   {q:"O que a história de Jonas ensina sobre perdão?", kw:["perdão","perdao","arrepend","misericórd","misericord","mudar","deus","segunda chance"], guide:"Jeová perdoa quem se arrepende de verdade."},
+   {q:"Conte uma vez em que foi difícil obedecer. Como fez o certo?", kw:["obedec","orar","difícil","dificil","certo","ajuda","pais"], guide:"O importante é fazer o certo mesmo sendo difícil."}
+  ],
+  kw:[
+   {w:'JONAS', hint:"Fugiu e depois obedeceu"},
+   {w:'PEIXE', hint:"Engoliu Jonas por 3 dias"},
+   {w:'NÍNIVE', hint:"Cidade para onde ele foi pregar"},
+   {w:'OBEDIÊNCIA', hint:"O que Jonas aprendeu"},
+   {w:'ORAÇÃO', hint:"O que Jonas fez no peixe"},
+   {w:'FUGA', hint:"O que Jonas tentou fazer primeiro"}
+  ],
+  pairs:[["Engoliu Jonas","Um grande peixe"],["Dias no peixe","Três"],["Cidade para pregar","Nínive"],["Jonas primeiro","Fugiu"],["Lição de Jonas","Obedecer a Jeová"]]
+ },
+
+ {id:'oracao', title:'O poder da oração', emoji:'🙏',
+  verse:{t:'Lancem sobre ele toda a sua ansiedade, porque ele cuida de vocês.', r:'1 Pedro 5:7'},
+  match:['oracao','orar','prayer','pray'],
+  mc:[
+   {q:"A quem devemos dirigir nossas orações?", o:["A Jeová","Aos anjos","A homens","A imagens"], a:0, hint:"Ao nosso Pai celestial"},
+   {q:"Orar é como...", o:["Conversar com Deus","Cantar alto","Dormir","Escrever uma carta"], a:0, hint:"Uma conversa com Jeová"},
+   {q:"Em nome de quem os cristãos oram?", o:["De Jesus","De Moisés","De Davi","De Noé"], a:0, hint:"João 14:6"},
+   {q:"Sobre o que podemos orar?", o:["Tudo que nos preocupa","Só coisas grandes","Nada","Só dinheiro"], a:0, hint:"Jeová se importa com tudo"},
+   {q:"Quando podemos orar?", o:["A qualquer hora","Só de domingo","Só de noite","Só na escola"], a:0, hint:"Sempre que quisermos"},
+   {q:"Além de pedir, o que também devemos fazer?", o:["Agradecer","Reclamar","Exigir","Nada"], a:0, hint:"Ser gratos a Jeová"},
+   {q:"O que Jeová sempre faz?", o:["Ouve nossas orações","Fica longe","Ignora","Dorme"], a:0, hint:"Ele nos escuta com carinho"},
+   {q:"Quem nos deu o modelo de oração (o 'Pai Nosso')?", o:["Jesus","Davi","Paulo","Noé"], a:0, hint:"Mateus 6:9-13"}
+  ],
+  tf:[
+   {s:"Podemos orar a qualquer hora do dia.", a:true, why:""},
+   {s:"Devemos orar em nome de Jesus.", a:true, why:""},
+   {s:"Só podemos pedir, nunca agradecer.", a:false, why:"Também devemos agradecer a Jeová."},
+   {s:"Jeová ouve nossas orações.", a:true, why:""},
+   {s:"Orar é conversar com Deus.", a:true, why:""}
+  ],
+  essay:[
+   {q:"Pelo que você quer agradecer a Jeová hoje?", kw:["famíl","famil","amigo","comida","saúde","saude","vida","bíblia","biblia","criação","criacao"], guide:"Pode ser família, amigos, saúde, a natureza..."},
+   {q:"Por que é bom conversar com Jeová em oração?", kw:["ouve","ajuda","amigo","paz","confort","perto","tranquil"], guide:"Porque ele ouve, ajuda e ficamos mais perto dele."},
+   {q:"O que você aprendeu sobre como orar?", kw:["jesus","nome","agradec","jeová","jeova","hora","sincero","coração","coracao"], guide:"Orar a Jeová, em nome de Jesus, com sinceridade."}
+  ],
+  kw:[
+   {w:'ORAÇÃO', hint:"Conversa com Deus"},
+   {w:'JEOVÁ', hint:"A quem oramos"},
+   {w:'JESUS', hint:"Em nome de quem oramos"},
+   {w:'GRATIDÃO', hint:"Agradecer nas orações"},
+   {w:'FÉ', hint:"Confiar que Deus ouve"},
+   {w:'OUVIR', hint:"O que Jeová faz com as orações"}
+  ],
+  pairs:[["Oramos a","Jeová"],["Em nome de","Jesus"],["Orar é","Conversar com Deus"],["Também devemos","Agradecer"],["Podemos orar","A qualquer hora"]]
+ },
+
+ {id:'amor', title:'Amor e bondade', emoji:'💛',
+  verse:{t:'Amarás o teu próximo como a ti mesmo.', r:'Mateus 22:39'},
+  match:['amor','love','bondade','kindness','perdao','forgive','amizade','friendship','paciencia','patience','respeito'],
+  mc:[
+   {q:"Qual é o maior mandamento, segundo Jesus?", o:["Amar a Deus","Ficar rico","Vencer","Comer bem"], a:0, hint:"Mateus 22:37"},
+   {q:"E o segundo maior mandamento?", o:["Amar o próximo","Amar dinheiro","Amar poder","Amar fama"], a:0, hint:"Como a si mesmo"},
+   {q:"Uma pessoa bondosa costuma...", o:["Ajudar os outros","Ignorar","Zombar","Brigar"], a:0, hint:"Faz o bem aos outros"},
+   {q:"O que fazemos quando perdoamos?", o:["Deixamos a mágoa","Guardamos rancor","Brigamos","Fugimos"], a:0, hint:"Soltamos a mágoa"},
+   {q:"Como tratamos quem é diferente de nós?", o:["Com respeito e amor","Com desprezo","Com medo","Ignorando"], a:0, hint:"Todos merecem amor"},
+   {q:"Partilhar o que temos é um ato de...", o:["Bondade","Egoísmo","Tristeza","Medo"], a:0, hint:"Generosidade e amor"},
+   {q:"O amor verdadeiro é...", o:["Paciente e gentil","Ciumento","Orgulhoso","Egoísta"], a:0, hint:"1 Coríntios 13:4"},
+   {q:"Quando um amigo está triste, podemos...", o:["Consolar e ajudar","Ignorar","Rir dele","Sair de perto"], a:0, hint:"Mostrar empatia"}
+  ],
+  tf:[
+   {s:"Amar a Jeová é o mandamento mais importante.", a:true, why:""},
+   {s:"Devemos amar só quem é parecido conosco.", a:false, why:"Devemos amar a todos."},
+   {s:"Perdoar significa soltar a mágoa.", a:true, why:""},
+   {s:"O amor é paciente e bondoso.", a:true, why:""},
+   {s:"Ser egoísta é um ato de amor.", a:false, why:"O amor pensa nos outros."}
+  ],
+  essay:[
+   {q:"Conte uma vez em que alguém foi bondoso com você.", kw:["ajud","amigo","famíl","famil","gentil","cuid","carinho","dividiu"], guide:"Qualquer ato de bondade que marcou você."},
+   {q:"Como você pode mostrar amor à sua família hoje?", kw:["ajud","obedec","carinho","partilh","respeit","abraç","abrac"], guide:"Ajudando em casa, obedecendo e sendo carinhoso."},
+   {q:"Por que é importante perdoar?", kw:["paz","amig","feliz","mágoa","magoa","jesus","amor","tranquil"], guide:"Traz paz e mantém a amizade e a alegria."}
+  ],
+  kw:[
+   {w:'AMOR', hint:"O maior mandamento"},
+   {w:'BONDADE', hint:"Fazer o bem aos outros"},
+   {w:'PERDÃO', hint:"Soltar a mágoa"},
+   {w:'PACIÊNCIA', hint:"Parte do amor verdadeiro"},
+   {w:'AMIZADE', hint:"Relação de carinho e respeito"},
+   {w:'PARTILHAR', hint:"Dividir com os outros"},
+   {w:'RESPEITO', hint:"Tratar todos bem"}
+  ],
+  pairs:[["Maior mandamento","Amar a Deus"],["2º mandamento","Amar o próximo"],["Soltar a mágoa","Perdoar"],["Dividir com os outros","Partilhar"],["O amor é","Paciente e bondoso"]]
+ },
+
+ {id:'adao', title:'Adão e Eva', emoji:'🌳',
+  verse:{t:'Deus criou o homem à sua imagem.', r:'Gênesis 1:27'},
+  match:['adao','eva','eden','caim','abel','desobedec','primeiro casal'],
+  mc:[
+   {q:"Onde Jeová colocou Adão e Eva para morar?", o:["No jardim do Éden","Numa arca","No Egito","Em Belém"], a:0, hint:"Um jardim perfeito"},
+   {q:"O que Jeová pediu que eles NÃO comessem?", o:["O fruto de uma árvore","Peixe","Pão","Uva"], a:0, hint:"A árvore do conhecimento"},
+   {q:"Quem usou a serpente para enganar Eva?", o:["Satanás","Um anjo bom","Caim","Noé"], a:0, hint:"O Diabo (Gênesis 3)"},
+   {q:"O que aconteceu porque eles desobedeceram?", o:["Perderam o paraíso","Ganharam ouro","Viraram reis","Nada"], a:0, hint:"Tiveram de deixar o Éden"},
+   {q:"Quem foram os dois filhos citados de Adão e Eva?", o:["Caim e Abel","Sem e Cão","Isaque e Ismael","Pedro e Tiago"], a:0, hint:"Gênesis 4"},
+   {q:"Por causa da inveja, o que Caim fez com Abel?", o:["Matou o irmão","Ajudou","Ignorou","Presenteou"], a:0, hint:"A raiva o dominou"},
+   {q:"O que aprendemos com Adão e Eva?", o:["Obedecer a Jeová traz felicidade","Que mentir é bom","Nada","Que Deus não se importa"], a:0, hint:"A obediência protege"}
+  ],
+  tf:[
+   {s:"Adão e Eva obedeceram a Jeová em tudo.", a:false, why:"Eles desobedeceram comendo o fruto proibido."},
+   {s:"Caim ficou com muita raiva de Abel.", a:true, why:""},
+   {s:"O Éden era um jardim lindo e perfeito.", a:true, why:""},
+   {s:"Satanás usou a serpente para enganar Eva.", a:true, why:""}
+  ],
+  essay:[
+   {q:"Por que vale a pena obedecer a Jeová, mesmo quando é difícil?", kw:["feliz","protege","ama","bem","confi","obedec"], guide:"A obediência a Jeová sempre nos protege e traz o bem."},
+   {q:"O que a raiva de Caim ensina você a evitar?", kw:["raiva","inveja","controlar","perdoar","calma","paz"], guide:"A controlar a raiva e a inveja antes que causem algo ruim."}
+  ],
+  kw:[{w:'ADÃO',hint:"O primeiro homem"},{w:'EVA',hint:"A primeira mulher"},{w:'ÉDEN',hint:"O jardim perfeito"},{w:'CAIM',hint:"Filho que sentiu inveja"},{w:'ABEL',hint:"Irmão de Caim"},{w:'OBEDIÊNCIA',hint:"O que agrada a Jeová"}],
+  pairs:[["Primeiro casal","Adão e Eva"],["Jardim perfeito","Éden"],["Filhos de Adão","Caim e Abel"],["Enganou Eva","A serpente"]]
+ },
+
+ {id:'abraao', title:'Abraão e a fé', emoji:'⛺',
+  verse:{t:'Abraão foi chamado amigo de Jeová.', r:'Tiago 2:23'},
+  match:['abraao','abrao','sara','isaque','patriarc'],
+  mc:[
+   {q:"O que Jeová pediu que Abraão deixasse para trás?", o:["Sua terra e parentes","Suas ovelhas","Seus filhos","Seu nome"], a:0, hint:"Ele obedeceu e se mudou"},
+   {q:"Como se chamava a esposa de Abraão?", o:["Sara","Rebeca","Raquel","Ana"], a:0, hint:""},
+   {q:"Que filho Jeová prometeu a Abraão e Sara na velhice?", o:["Isaque","Ismael","Jacó","José"], a:0, hint:"O filho da promessa"},
+   {q:"Ao mostrar fé, Abraão estava disposto a...?", o:["Obedecer mesmo num pedido difícil","Fugir","Mentir","Desistir"], a:0, hint:"Sua fé era enorme"},
+   {q:"Quem era Ló, que também obedeceu a Deus?", o:["O sobrinho de Abraão","O rei","Um profeta","Irmão de Sara"], a:0, hint:"Saiu de Sodoma"},
+   {q:"Abraão ficou conhecido como amigo de quem?", o:["De Jeová","Do faraó","De Golias","de César"], a:0, hint:"Tiago 2:23"},
+   {q:"O que aprendemos com Abraão?", o:["A ter fé e obedecer a Jeová","A guardar dinheiro","A brigar","Nada"], a:0, hint:"Fé e obediência"}
+  ],
+  tf:[
+   {s:"Abraão obedeceu a Jeová e mudou de terra.", a:true, why:""},
+   {s:"Sara nunca teve filhos.", a:false, why:"Ela teve Isaque na velhice."},
+   {s:"Abraão foi chamado de amigo de Jeová.", a:true, why:""},
+   {s:"Ló era sobrinho de Abraão.", a:true, why:""}
+  ],
+  essay:[
+   {q:"O que significa ter fé como Abraão?", kw:["confi","obedec","jeová","jeova","acredit","corage","fé","fe"], guide:"É confiar e obedecer a Jeová, mesmo sem ver tudo."},
+   {q:"Como você pode mostrar obediência como Abraão?", kw:["obedec","ouvir","pais","jeová","jeova","certo"], guide:"Ouvindo e fazendo o que é certo, como Abraão fez."}
+  ],
+  kw:[{w:'ABRAÃO',hint:"O amigo de Jeová"},{w:'SARA',hint:"Esposa de Abraão"},{w:'ISAQUE',hint:"O filho prometido"},{w:'LÓ',hint:"Sobrinho de Abraão"},{w:'FÉ',hint:"A grande qualidade de Abraão"},{w:'OBEDIÊNCIA',hint:"Abraão sempre obedecia"}],
+  pairs:[["Amigo de Jeová","Abraão"],["Esposa de Abraão","Sara"],["Filho prometido","Isaque"],["Sobrinho de Abraão","Ló"]]
+ },
+
+ {id:'jose', title:'José do Egito', emoji:'👑',
+  verse:{t:'Jeová estava com José.', r:'Gênesis 39:23'},
+  match:['jose','egito','faraó','faraoh','sonhos'],
+  mc:[
+   {q:"Por que os irmãos de José tinham inveja dele?", o:["O pai o amava muito","Ele era mau","Ele era rico","Ele mentia"], a:0, hint:"Ganhou uma roupa especial"},
+   {q:"O que os irmãos fizeram com José?", o:["Venderam como escravo","Fizeram-no rei","Deram presentes","Nada"], a:0, hint:"Ele foi parar no Egito"},
+   {q:"Mesmo escravo e preso, José continuou...?", o:["Fiel a Jeová","Triste para sempre","Desonesto","Cheio de raiva"], a:0, hint:"Jeová estava com ele"},
+   {q:"Que dom Jeová deu a José?", o:["Interpretar sonhos","Voar","Ficar invisível","Cantar"], a:0, hint:"Explicou o sonho do faraó"},
+   {q:"José se tornou um homem importante em qual país?", o:["Egito","Israel","Roma","Babilônia"], a:0, hint:"O segundo depois do faraó"},
+   {q:"Como José tratou os irmãos que o traíram?", o:["Perdoou","Vingou-se","Ignorou","Prendeu"], a:0, hint:"Um grande exemplo de perdão"},
+   {q:"O que aprendemos com José?", o:["A perdoar e confiar em Jeová","A guardar rancor","A mentir","Nada"], a:0, hint:"Perdão e fé"}
+  ],
+  tf:[
+   {s:"Os irmãos de José tinham inveja dele.", a:true, why:""},
+   {s:"José se vingou dos irmãos.", a:false, why:"Ele os perdoou."},
+   {s:"José continuou fiel a Deus mesmo nos problemas.", a:true, why:""},
+   {s:"Jeová deu a José o dom de interpretar sonhos.", a:true, why:""}
+  ],
+  essay:[
+   {q:"Por que perdoar, como José fez, é tão importante?", kw:["perdão","perdao","paz","famíl","famil","amor","rancor","feliz"], guide:"O perdão traz paz e mantém a família unida."},
+   {q:"Como confiar em Jeová quando as coisas dão errado?", kw:["confi","orar","fé","fe","jeová","jeova","paciên","ajuda"], guide:"Orando e confiando que Jeová cuida de nós, como fez com José."}
+  ],
+  kw:[{w:'JOSÉ',hint:"Fiel mesmo sendo escravo"},{w:'EGITO',hint:"País onde José governou"},{w:'PERDÃO',hint:"O que José deu aos irmãos"},{w:'SONHOS',hint:"José os interpretava"},{w:'INVEJA',hint:"O que os irmãos sentiram"},{w:'FÉ',hint:"José confiava em Jeová"}],
+  pairs:[["Fiel mesmo escravo","José"],["José governou no","Egito"],["José deu aos irmãos","Perdão"],["Dom de José","Interpretar sonhos"]]
+ },
+
+ {id:'moises', title:'Moisés e o Êxodo', emoji:'🌊',
+  verse:{t:'Jeová libertou o seu povo da escravidão no Egito.', r:'Êxodo 14:30'},
+  match:['moises','pragas','mar vermelho','exodo','êxodo','sarca','sarça','mandamentos','sinai'],
+  mc:[
+   {q:"Como Jeová falou pela primeira vez com Moisés?", o:["Por uma sarça em chamas","Num sonho","Numa carta","Por um trovão"], a:0, hint:"Uma sarça que não se queimava (Êx 3)"},
+   {q:"O que Moisés pediu ao faraó?", o:["Libertar o povo de Israel","Ouro","Um castelo","Comida"], a:0, hint:"'Deixe o meu povo ir'"},
+   {q:"Quantas pragas Jeová enviou sobre o Egito?", o:["Dez","Três","Sete","Doze"], a:0, hint:"As Dez Pragas"},
+   {q:"Que milagre salvou os israelitas dos egípcios?", o:["A abertura do Mar Vermelho","Uma ponte","Um túnel","A chuva"], a:0, hint:"O mar se abriu (Êx 14)"},
+   {q:"O que Jeová deu a Moisés no monte Sinai?", o:["Os Dez Mandamentos","Ouro","Uma coroa","Uma espada"], a:0, hint:"As leis de Deus"},
+   {q:"Antes das pragas, Moisés trabalhava como...?", o:["Pastor","Pescador","Soldado","Médico"], a:0, hint:"Cuidava de ovelhas em Midiã"},
+   {q:"O que aprendemos com Moisés?", o:["A confiar e obedecer a Jeová","A ter medo sempre","A desistir","Nada"], a:0, hint:"Coragem e fé"}
+  ],
+  tf:[
+   {s:"Jeová falou com Moisés por uma sarça em chamas.", a:true, why:""},
+   {s:"O faraó libertou o povo logo na primeira vez.", a:false, why:"Só depois das Dez Pragas."},
+   {s:"O Mar Vermelho se abriu para o povo passar.", a:true, why:""},
+   {s:"Jeová deu os Dez Mandamentos a Moisés.", a:true, why:""}
+  ],
+  essay:[
+   {q:"Como Moisés mostrou coragem diante do faraó?", kw:["coragem","confi","jeová","jeova","obedec","fé","fe","enfrent"], guide:"Ele confiou em Jeová e falou com o rei poderoso sem desistir."},
+   {q:"Por que os Dez Mandamentos eram um bom presente de Deus?", kw:["leis","proteg","amor","certo","bem","viver"], guide:"As leis de Jeová ensinam o povo a viver bem e feliz."}
+  ],
+  kw:[{w:'MOISÉS',hint:"Guiou o povo para fora do Egito"},{w:'PRAGAS',hint:"Foram dez sobre o Egito"},{w:'FARAÓ',hint:"O rei do Egito"},{w:'SINAI',hint:"Monte dos Dez Mandamentos"},{w:'ÊXODO',hint:"A saída do Egito"},{w:'CORAGEM',hint:"O que Moisés teve"}],
+  pairs:[["Guiou o povo","Moisés"],["Rei do Egito","Faraó"],["Se abriu no milagre","Mar Vermelho"],["Dez Mandamentos no","Monte Sinai"]]
+ },
+
+ {id:'josue', title:'Josué e os Juízes', emoji:'📯',
+  verse:{t:'Seja corajoso e forte. Jeová está com você.', r:'Josué 1:9'},
+  match:['josue','josué','jerico','jericó','raabe','gideao','gideão','sansao','sansão','debora','juizes','juízes'],
+  mc:[
+   {q:"Quem Jeová escolheu para guiar Israel depois de Moisés?", o:["Josué","Davi","Salomão","Pedro"], a:0, hint:"Josué 1"},
+   {q:"Como caíram os muros de Jericó?", o:["Deram voltas e gritaram, por ordem de Deus","Com canhões","Com fogo","Sozinhos"], a:0, hint:"Um milagre de Jeová (Josué 6)"},
+   {q:"Quem escondeu os espiões em Jericó?", o:["Raabe","Sara","Rute","Ana"], a:0, hint:"Ela teve fé em Jeová"},
+   {q:"Com quantos homens Gideão venceu um grande exército?", o:["300","3000","10","100"], a:0, hint:"Jeová deu a vitória (Juízes 7)"},
+   {q:"De onde vinha a força incrível de Sansão?", o:["De Jeová","De um anel","De uma poção","Do sol"], a:0, hint:"Enquanto obedecia a Deus"},
+   {q:"Que qualidade Jeová pediu a Josué?", o:["Coragem","Riqueza","Beleza","Silêncio"], a:0, hint:"'Seja corajoso e forte'"},
+   {q:"O que aprendemos com Josué e os juízes?", o:["A coragem vem de confiar em Jeová","A lutar por dinheiro","A ter medo","Nada"], a:0, hint:"Coragem e fé"}
+  ],
+  tf:[
+   {s:"Os muros de Jericó caíram por um milagre de Jeová.", a:true, why:""},
+   {s:"Raabe escondeu os espiões de Israel.", a:true, why:""},
+   {s:"Gideão venceu com um exército enorme.", a:false, why:"Foram apenas 300 homens."},
+   {s:"A força de Sansão vinha de Jeová.", a:true, why:""}
+  ],
+  essay:[
+   {q:"Como podemos ser corajosos como Josué?", kw:["coragem","confi","jeová","jeova","fé","fe","certo","medo"], guide:"Confiando que Jeová está conosco, como ele prometeu a Josué."},
+   {q:"O que a fé de Raabe ensina você?", kw:["fé","fe","confi","jeová","jeova","corage","ajudar","proteg"], guide:"Que a fé e a coragem em Jeová nos protegem."}
+  ],
+  kw:[{w:'JOSUÉ',hint:"Guiou Israel depois de Moisés"},{w:'JERICÓ',hint:"Cidade dos muros que caíram"},{w:'RAABE',hint:"Escondeu os espiões"},{w:'GIDEÃO',hint:"Venceu com 300 homens"},{w:'SANSÃO',hint:"Homem muito forte"},{w:'CORAGEM',hint:"O que Jeová pediu a Josué"}],
+  pairs:[["Sucessor de Moisés","Josué"],["Muros que caíram","Jericó"],["Escondeu os espiões","Raabe"],["300 homens","Gideão"]]
+ },
+
+ {id:'elias', title:'Elias e a adoração verdadeira', emoji:'🔥',
+  verse:{t:'Jeová é o Deus verdadeiro!', r:'1 Reis 18:39'},
+  match:['elias','eliseu','carmelo','naama','naamã','baal','viuva','viúva'],
+  mc:[
+   {q:"No monte Carmelo, Elias provou que Jeová é o...?", o:["Deus verdadeiro","mais rico","mais alto","mais rápido"], a:0, hint:"Fogo desceu do céu (1 Reis 18)"},
+   {q:"O que os profetas de Baal não conseguiram?", o:["Baal não respondeu","Vencer sempre","Comer","Cantar"], a:0, hint:"Baal era um deus falso"},
+   {q:"Como Jeová alimentou Elias quando ele teve fome?", o:["Por corvos e por um anjo","Num restaurante","Com dinheiro","Não alimentou"], a:0, hint:"Jeová cuidou dele"},
+   {q:"Qual profeta continuou a obra depois de Elias?", o:["Eliseu","Davi","Jonas","Pedro"], a:0, hint:""},
+   {q:"O que Naamã fez para se curar, obedecendo a Eliseu?", o:["Mergulhou 7 vezes no rio Jordão","Pagou ouro","Correu","Gritou"], a:0, hint:"Obedeceu e sarou"},
+   {q:"Quem falou de Jeová a Naamã, com coragem?", o:["Uma menininha israelita","Um rei","Um médico","Um soldado"], a:0, hint:"Foi corajosa e bondosa"},
+   {q:"O que aprendemos com Elias?", o:["A adorar só a Jeová, o Deus verdadeiro","A adorar imagens","A ter medo","Nada"], a:0, hint:"Adoração verdadeira"}
+  ],
+  tf:[
+   {s:"No monte Carmelo, fogo desceu do céu enviado por Jeová.", a:true, why:""},
+   {s:"Baal era um deus verdadeiro e poderoso.", a:false, why:"Baal era falso; não respondeu."},
+   {s:"Eliseu continuou a obra depois de Elias.", a:true, why:""},
+   {s:"Naamã se curou ao mergulhar no rio Jordão.", a:true, why:""}
+  ],
+  essay:[
+   {q:"Por que devemos adorar somente a Jeová?", kw:["verdadeiro","único","unico","jeová","jeova","criador","fiel","poder"], guide:"Porque só Jeová é o Deus verdadeiro e nosso Criador."},
+   {q:"Como a menininha corajosa ajudou Naamã?", kw:["falou","corage","bondade","profeta","jeová","jeova","ajudar"], guide:"Ela falou, com coragem, sobre o profeta de Jeová."}
+  ],
+  kw:[{w:'ELIAS',hint:"Profeta do monte Carmelo"},{w:'ELISEU',hint:"Profeta depois de Elias"},{w:'CARMELO',hint:"Monte do fogo de Jeová"},{w:'NAAMÃ',hint:"Curado no rio Jordão"},{w:'BAAL',hint:"Um deus falso"},{w:'JORDÃO',hint:"Rio onde Naamã sarou"}],
+  pairs:[["Profeta do Carmelo","Elias"],["Curado no Jordão","Naamã"],["Deus falso","Baal"],["Profeta depois de Elias","Eliseu"]]
+ },
+
+ {id:'ester', title:'Ester, coragem para o certo', emoji:'👑',
+  verse:{t:'Quem sabe se não foi para um tempo como este que você se tornou rainha?', r:'Ester 4:14'},
+  match:['ester','esther','rainha','mardoqueu','perseguicao','perseguição','hama'],
+  mc:[
+   {q:"Ester se tornou o quê na Pérsia?", o:["Rainha","Profetisa","Juíza","Escrava"], a:0, hint:""},
+   {q:"Que povo Ester ajudou a salvar?", o:["O povo de Jeová (os judeus)","Os egípcios","Os romanos","Os filisteus"], a:0, hint:"Seu próprio povo"},
+   {q:"Quem incentivou Ester a ser corajosa?", o:["Mardoqueu","Golias","Faraó","Herodes"], a:0, hint:"Seu primo e tutor"},
+   {q:"O que Ester arriscou ao falar com o rei?", o:["A própria vida","Só o dinheiro","Só a coroa","Nada"], a:0, hint:"Foi muito corajosa"},
+   {q:"Antes de agir, o que Ester e o povo fizeram?", o:["Jejuaram e oraram","Fugiram","Lutaram","Cantaram"], a:0, hint:"Buscaram a Jeová"},
+   {q:"Quem fez o plano mau contra os judeus?", o:["Hamã","Davi","Noé","Pedro"], a:0, hint:""},
+   {q:"O que aprendemos com Ester?", o:["Ter coragem para fazer o certo","Ficar calado no perigo","Ter medo","Nada"], a:0, hint:"Coragem e fé"}
+  ],
+  tf:[
+   {s:"Ester se tornou rainha.", a:true, why:""},
+   {s:"Ester teve medo e não ajudou seu povo.", a:false, why:"Ela foi corajosa e salvou o povo."},
+   {s:"Mardoqueu incentivou Ester a ser corajosa.", a:true, why:""},
+   {s:"Ester confiou em Jeová antes de agir.", a:true, why:""}
+  ],
+  essay:[
+   {q:"Quando é difícil fazer o certo? Como Ester ajuda você?", kw:["coragem","certo","confi","jeová","jeova","medo","orar"], guide:"Ela mostra que, com coragem e oração, dá para fazer o certo."},
+   {q:"Por que orar antes de uma decisão importante?", kw:["orar","jeová","jeova","ajuda","sabedoria","coragem","confi"], guide:"Orar nos dá coragem e a ajuda de Jeová, como Ester teve."}
+  ],
+  kw:[{w:'ESTER',hint:"A rainha corajosa"},{w:'RAINHA',hint:"O que Ester se tornou"},{w:'CORAGEM',hint:"A qualidade de Ester"},{w:'POVO',hint:"Quem Ester salvou"},{w:'MARDOQUEU',hint:"Incentivou Ester"},{w:'ORAÇÃO',hint:"O que fizeram antes de agir"}],
+  pairs:[["A rainha corajosa","Ester"],["Ester salvou","Seu povo"],["Incentivou Ester","Mardoqueu"],["Fizeram antes de agir","Oração e jejum"]]
+ },
+
+ {id:'nascimento', title:'O nascimento de Jesus', emoji:'🌟',
+  verse:{t:'Nasceu hoje um Salvador.', r:'Lucas 2:11'},
+  match:['nascimento','maria','gabriel','joao batista','joão batista','elisabete','manjedoura','jesus menino','betlem'],
+  mc:[
+   {q:"Que anjo avisou Maria que ela seria mãe de Jesus?", o:["Gabriel","Miguel","Um querubim","Um serafim"], a:0, hint:"Lucas 1"},
+   {q:"Em que cidade Jesus nasceu?", o:["Belém","Nazaré","Jerusalém","Roma"], a:0, hint:"Lucas 2"},
+   {q:"Quem anunciou o nascimento de Jesus aos pastores?", o:["Anjos","Reis","Soldados","Ninguém"], a:0, hint:"Um coro de anjos"},
+   {q:"Quem preparou o caminho, pregando antes de Jesus?", o:["João Batista","Pedro","Paulo","Moisés"], a:0, hint:"O primo de Jesus"},
+   {q:"Onde o menino Jesus surpreendeu os mestres?", o:["No templo","No mercado","No mar","No deserto"], a:0, hint:"Lucas 2:46"},
+   {q:"Como Jeová protegeu o bebê Jesus de um rei mau?", o:["Avisou José para fugir ao Egito","Escondeu numa arca","Fez chover","Nada"], a:0, hint:"Mateus 2"},
+   {q:"O que o nascimento de Jesus nos ensina?", o:["Jeová cumpre suas promessas","Nada","Que reis mandam em tudo","Que anjos brincam"], a:0, hint:"Jesus era o prometido"}
+  ],
+  tf:[
+   {s:"O anjo Gabriel falou com Maria.", a:true, why:""},
+   {s:"Jesus nasceu em Roma.", a:false, why:"Jesus nasceu em Belém."},
+   {s:"Anjos anunciaram o nascimento de Jesus aos pastores.", a:true, why:""},
+   {s:"João Batista preparou o caminho para Jesus.", a:true, why:""}
+  ],
+  essay:[
+   {q:"Por que o nascimento de Jesus foi tão especial?", kw:["promessa","salvador","jeová","jeova","esperança","esperanca","enviou","amor"], guide:"Jeová cumpriu a promessa de enviar o Salvador."},
+   {q:"O que você aprende com o menino Jesus no templo?", kw:["aprender","biblia","bíblia","gostar","perguntar","estudar","jeová","jeova"], guide:"A gostar de aprender sobre Jeová desde cedo."}
+  ],
+  kw:[{w:'MARIA',hint:"A mãe de Jesus"},{w:'GABRIEL',hint:"O anjo que a visitou"},{w:'BELÉM',hint:"Cidade do nascimento"},{w:'ANJOS',hint:"Anunciaram aos pastores"},{w:'JOÃO',hint:"Preparou o caminho"},{w:'TEMPLO',hint:"Onde o menino Jesus ensinou"}],
+  pairs:[["Mãe de Jesus","Maria"],["Anjo que visitou Maria","Gabriel"],["Cidade do nascimento","Belém"],["Preparou o caminho","João Batista"]]
+ },
+
+ {id:'milagres', title:'Jesus, o Grande Mestre', emoji:'✨',
+  verse:{t:'Ninguém jamais falou como este homem.', r:'João 7:46'},
+  match:['milagre','curou','curar','lazaro','lázaro','samaritana','sermao','sermão','multidao','multidão','andar sobre'],
+  mc:[
+   {q:"O que Jesus fez com poucos pães e peixes?", o:["Alimentou milhares","Vendeu","Escondeu","Jogou fora"], a:0, hint:"Um grande milagre"},
+   {q:"Que milagre Jesus fez no mar, na tempestade?", o:["Andou sobre a água","Virou peixe","Ficou invisível","Dormiu no fundo"], a:0, hint:"Mateus 14"},
+   {q:"Quem Jesus ressuscitou depois de 4 dias?", o:["Lázaro","Davi","Moisés","Pedro"], a:0, hint:"João 11"},
+   {q:"Com quem Jesus conversou perto de um poço?", o:["A mulher samaritana","Uma rainha","Sua mãe","Um soldado"], a:0, hint:"João 4"},
+   {q:"Quantos apóstolos Jesus escolheu?", o:["Doze","Três","Sete","Cem"], a:0, hint:"Seus discípulos mais chegados"},
+   {q:"No Sermão do Monte, Jesus ensinou sobre...?", o:["Amor e felicidade verdadeira","Guerra","Dinheiro","Moda"], a:0, hint:"Mateus 5-7"},
+   {q:"Por que Jesus fazia milagres?", o:["Mostrava o amor e o poder de Deus","Para ficar rico","Para se exibir","Sem motivo"], a:0, hint:"Ajudava as pessoas"}
+  ],
+  tf:[
+   {s:"Jesus alimentou milhares com poucos pães e peixes.", a:true, why:""},
+   {s:"Jesus andou sobre a água.", a:true, why:""},
+   {s:"Jesus ressuscitou Lázaro.", a:true, why:""},
+   {s:"Jesus escolheu vinte apóstolos.", a:false, why:"Jesus escolheu doze apóstolos."}
+  ],
+  essay:[
+   {q:"Qual milagre de Jesus você acha mais incrível? Por quê?", kw:["porque","lazaro","lázaro","pães","paes","água","agua","curou","amor","ressusc"], guide:"O importante é ver o amor e o poder de Deus em cada milagre."},
+   {q:"Como imitar o jeito de Jesus ensinar e ajudar?", kw:["ajudar","bondade","paciên","pacien","ensinar","amor","gentil"], guide:"Sendo bondosos, pacientes e ajudando, como Jesus."}
+  ],
+  kw:[{w:'MILAGRE',hint:"Coisa maravilhosa que Jesus fazia"},{w:'LÁZARO',hint:"Jesus o ressuscitou"},{w:'SAMARITANA',hint:"A mulher do poço"},{w:'APÓSTOLOS',hint:"Jesus escolheu doze"},{w:'MULTIDÃO',hint:"Jesus a alimentou"},{w:'ENSINO',hint:"Jesus era o Grande Mestre"}],
+  pairs:[["Ressuscitado por Jesus","Lázaro"],["Jesus escolheu","Doze apóstolos"],["Alimentou com pães e peixes","A multidão"],["Andou sobre","A água"]]
+ },
+
+ {id:'morte', title:'Morte e ressurreição de Jesus', emoji:'💗',
+  verse:{t:'Ninguém tem amor maior do que este: dar a vida pelos amigos.', r:'João 15:13'},
+  match:['morte de jesus','ressurreicao','ressurreição','golgota','gólgota','ultima ceia','última ceia','crucific','sepultura'],
+  mc:[
+   {q:"Que refeição especial Jesus fez na última noite?", o:["A Última Ceia","Um banquete de rei","Um piquenique","Nada"], a:0, hint:"Lucas 22"},
+   {q:"Com medo, o que Pedro fez na noite da prisão?", o:["Disse que não conhecia Jesus","Fugiu do país","Lutou","Dormiu"], a:0, hint:"Depois se arrependeu"},
+   {q:"Onde Jesus morreu?", o:["No Gólgota","Em casa","No mar","Num jardim"], a:0, hint:"Mateus 27"},
+   {q:"O que aconteceu três dias após a morte de Jesus?", o:["Ele foi ressuscitado","Nada","Virou anjo","Sumiu"], a:0, hint:"Jeová o ressuscitou"},
+   {q:"Depois de ressuscitado, a quem Jesus apareceu?", o:["Aos seus discípulos","A ninguém","Só a reis","Só a soldados"], a:0, hint:"Muitos o viram"},
+   {q:"Para onde Jesus voltou depois?", o:["Para o céu","Para Belém","Para o Egito","Para Roma"], a:0, hint:"Atos 1"},
+   {q:"Por que a morte de Jesus é importante para nós?", o:["Mostra o amor de Deus e nos dá esperança","Não importa","Deixa Deus triste","Nada"], a:0, hint:"Um presente de amor"}
+  ],
+  tf:[
+   {s:"Jesus fez a Última Ceia com seus apóstolos.", a:true, why:""},
+   {s:"Jesus continuou morto para sempre.", a:false, why:"Jeová o ressuscitou ao terceiro dia."},
+   {s:"Depois de ressuscitado, Jesus apareceu aos discípulos.", a:true, why:""},
+   {s:"Jesus voltou para o céu.", a:true, why:""}
+  ],
+  essay:[
+   {q:"O que a morte de Jesus mostra sobre o amor de Deus?", kw:["amor","deu","vida","present","salv","esperança","esperanca"], guide:"Que Jeová e Jesus nos amam muito e nos dão esperança."},
+   {q:"Pedro errou, mas se arrependeu. O que isso ensina?", kw:["arrepend","perdão","perdao","errar","tentar","voltar","jeová","jeova"], guide:"Que Jeová perdoa quem se arrepende e quer melhorar."}
+  ],
+  kw:[{w:'CEIA',hint:"A última refeição de Jesus"},{w:'GÓLGOTA',hint:"Onde Jesus morreu"},{w:'RESSURREIÇÃO',hint:"Jesus voltou a viver"},{w:'CÉU',hint:"Para onde Jesus voltou"},{w:'PEDRO',hint:"Apóstolo que se arrependeu"},{w:'AMOR',hint:"O que a morte de Jesus mostra"}],
+  pairs:[["Última refeição","A Ceia"],["Jesus morreu no","Gólgota"],["Voltou a viver","Ressurreição"],["Jesus voltou para o","Céu"]]
+ },
+
+ {id:'paulo', title:'Os apóstolos e Paulo', emoji:'✉️',
+  verse:{t:'Precisamos obedecer a Deus como governante, e não aos homens.', r:'Atos 5:29'},
+  match:['paulo','saulo','apostolos','apóstolos','cornelio','cornélio','pentecostes','espirito santo','espírito santo','timoteo','timóteo','cristaos','cristãos','apocalipse'],
+  mc:[
+   {q:"O que os discípulos receberam em Pentecostes?", o:["Espírito santo","Ouro","Uma carta","Coroas"], a:0, hint:"Atos 2"},
+   {q:"O que nada conseguiu impedir os discípulos de fazer?", o:["Pregar as boas novas","Comer","Dormir","Viajar"], a:0, hint:"Continuaram corajosos"},
+   {q:"Quem perseguia os cristãos e depois virou apóstolo?", o:["Saulo (Paulo)","Pedro","João","Timóteo"], a:0, hint:"Jesus o escolheu (Atos 9)"},
+   {q:"Cornélio foi o primeiro de que grupo a virar cristão?", o:["Não judeus (gentios)","Reis","Só soldados","Crianças"], a:0, hint:"Atos 10"},
+   {q:"Quem foi o jovem companheiro de viagem de Paulo?", o:["Timóteo","Golias","Moisés","Noé"], a:0, hint:""},
+   {q:"Para qual cidade Paulo foi levado, pregando até a autoridades?", o:["Roma","Belém","Nínive","Jericó"], a:0, hint:"Atos 28"},
+   {q:"O que aprendemos com os apóstolos e Paulo?", o:["A pregar com coragem sobre Jeová","A desistir","A ter medo","Nada"], a:0, hint:"Coragem e zelo"}
+  ],
+  tf:[
+   {s:"Em Pentecostes os discípulos receberam espírito santo.", a:true, why:""},
+   {s:"Saulo sempre foi amigo dos cristãos.", a:false, why:"Ele os perseguia; depois virou o apóstolo Paulo."},
+   {s:"Cornélio se tornou cristão.", a:true, why:""},
+   {s:"Nada conseguiu impedir os discípulos de pregar.", a:true, why:""}
+  ],
+  essay:[
+   {q:"Como os apóstolos mostraram coragem para falar de Jeová?", kw:["coragem","pregar","falar","jeová","jeova","obedec","corajos"], guide:"Continuaram pregando com coragem, mesmo com oposição."},
+   {q:"Como você pode falar de Jeová para outras pessoas?", kw:["falar","amigos","exemplo","bondade","convidar","jeová","jeova"], guide:"Falando com amigos e dando um bom exemplo, como Paulo."}
+  ],
+  kw:[{w:'PAULO',hint:"Perseguidor que virou apóstolo"},{w:'SAULO',hint:"Nome antigo de Paulo"},{w:'CORNÉLIO',hint:"Primeiro cristão gentio"},{w:'TIMÓTEO',hint:"Companheiro de Paulo"},{w:'ROMA',hint:"Paulo pregou até lá"},{w:'PENTECOSTES',hint:"Dia do espírito santo"}],
+  pairs:[["Perseguidor que mudou","Saulo"],["Companheiro de Paulo","Timóteo"],["Primeiro cristão gentio","Cornélio"],["Dia do espírito santo","Pentecostes"]]
+ },
+
+ {id:'reino', title:'O Reino e o Paraíso', emoji:'🏞️',
+  verse:{t:'Venha o teu Reino. Seja feita a tua vontade na Terra.', r:'Mateus 6:10'},
+  match:['reino','paraiso','paraíso','esperanca','esperança','vida eterna','futuro','governo de deus'],
+  mc:[
+   {q:"O que é o Reino de Deus?", o:["Um governo de Deus no céu","Um país da Terra","Uma igreja","Um castelo"], a:0, hint:"Mateus 6:10"},
+   {q:"Quem é o Rei escolhido por Jeová para governar?", o:["Jesus","Um anjo qualquer","O faraó","Um profeta"], a:0, hint:"O Reino está nas mãos de Jesus"},
+   {q:"O que o Reino de Deus fará com a Terra?", o:["Vai transformá-la num paraíso","Vai destruí-la","Nada","Deixar igual"], a:0, hint:"Salmo 37:29"},
+   {q:"O que a Bíblia promete para quem morreu?", o:["A ressurreição (voltar a viver)","Dormir para sempre","Virar estrela","Nada"], a:0, hint:"João 5:28, 29"},
+   {q:"No paraíso, como as pessoas viverão?", o:["Felizes, sem dor nem morte","Com medo","Tristes","Sozinhas"], a:0, hint:"Apocalipse 21:4"},
+   {q:"Como podemos aprender sobre esse futuro?", o:["Estudando a Bíblia","Adivinhando","Sonhando","Não dá"], a:0, hint:"A Palavra de Deus"},
+   {q:"O que o Reino nos ajuda a ter?", o:["Esperança de um futuro feliz","Medo","Tristeza","Nada"], a:0, hint:"Uma esperança linda"}
+  ],
+  tf:[
+   {s:"O Reino de Deus é um governo comandado por Jesus.", a:true, why:""},
+   {s:"A Bíblia promete que a Terra será um paraíso.", a:true, why:""},
+   {s:"Quem morre nunca mais pode voltar a viver.", a:false, why:"A Bíblia ensina a ressurreição."},
+   {s:"No paraíso não haverá mais dor nem morte.", a:true, why:""}
+  ],
+  essay:[
+   {q:"Como será a vida no paraíso que Deus promete?", kw:["feliz","paz","sem dor","sem morte","animais","famíl","famil","saúde","saude"], guide:"Uma vida feliz, em paz, sem dor, doença nem morte."},
+   {q:"Por que a esperança do Reino deixa você feliz?", kw:["futuro","esperança","esperanca","feliz","reencontr","paz","jeová","jeova"], guide:"Porque promete um futuro maravilhoso ao lado de quem amamos."}
+  ],
+  kw:[{w:'REINO',hint:"O governo de Deus"},{w:'PARAÍSO',hint:"O futuro lindo da Terra"},{w:'JESUS',hint:"O Rei escolhido"},{w:'ESPERANÇA',hint:"O que o Reino nos dá"},{w:'RESSURREIÇÃO',hint:"Voltar a viver"},{w:'VIDA',hint:"Eterna e feliz"}],
+  pairs:[["Governo de Deus","O Reino"],["Rei escolhido","Jesus"],["Futuro da Terra","Paraíso"],["Voltar a viver","Ressurreição"]]
+ },
+
+ {id:'deus', title:'Quem é Deus?', emoji:'💙',
+  verse:{t:'Tu, cujo nome é Jeová, és o Altíssimo sobre toda a Terra.', r:'Salmo 83:18'},
+  match:['quem e deus','quem é deus','nome de deus','criador','conhecer deus','amigo de jeova','amigo de jeová'],
+  mc:[
+   {q:"Qual é o nome pessoal de Deus na Bíblia?", o:["Jeová","Anjo","Só 'Senhor'","Faraó"], a:0, hint:"Salmo 83:18"},
+   {q:"O que Jeová é para todas as coisas?", o:["O Criador","Um rei da Terra","Um profeta","Um anjo"], a:0, hint:"Ele fez tudo"},
+   {q:"Qual é a principal qualidade de Deus?", o:["Amor","Medo","Orgulho","Pressa"], a:0, hint:"1 João 4:8"},
+   {q:"Que tipo de relação podemos ter com Jeová?", o:["De amizade","Nenhuma","Só de medo","De longe"], a:0, hint:"Tiago 2:23"},
+   {q:"Como Jeová fala conosco hoje?", o:["Pela Bíblia","Por telefone","Por cartas","Não fala"], a:0, hint:"A Palavra dele"},
+   {q:"O que agrada muito a Jeová?", o:["Quando o obedecemos por amor","Presentes caros","Silêncio total","Nada"], a:0, hint:"Provérbios 27:11"},
+   {q:"Como podemos nos aproximar de Deus?", o:["Orando e aprendendo sobre ele","Ficando longe","Só na TV","Não dá"], a:0, hint:"Tiago 4:8"}
+  ],
+  tf:[
+   {s:"O nome pessoal de Deus é Jeová.", a:true, why:""},
+   {s:"Jeová é o Criador de todas as coisas.", a:true, why:""},
+   {s:"A principal qualidade de Jeová é o amor.", a:true, why:""},
+   {s:"Não é possível ser amigo de Deus.", a:false, why:"Podemos ser amigos de Jeová, como Abraão foi."}
+  ],
+  essay:[
+   {q:"O que você mais gosta de saber sobre Jeová?", kw:["amor","criador","cuida","bondade","poder","amigo","nome"], guide:"Pode ser o amor dele, o poder de criar ou o cuidado por nós."},
+   {q:"Como podemos ficar mais amigos de Jeová?", kw:["orar","biblia","bíblia","aprender","obedec","amar","conversar"], guide:"Orando, estudando a Bíblia e obedecendo por amor."}
+  ],
+  kw:[{w:'JEOVÁ',hint:"O nome de Deus"},{w:'CRIADOR',hint:"Deus fez tudo"},{w:'AMOR',hint:"A principal qualidade de Deus"},{w:'AMIZADE',hint:"A relação que podemos ter com Deus"},{w:'BÍBLIA',hint:"Como Deus fala hoje"},{w:'ORAÇÃO',hint:"Como falamos com Deus"}],
+  pairs:[["Nome de Deus","Jeová"],["Deus é o","Criador"],["Qualidade principal","Amor"],["Fala conosco pela","Bíblia"]]
+ },
+
+ {id:'vidacrista', title:'Viver do jeito de Deus', emoji:'🧭',
+  verse:{t:'A tua palavra é a verdade.', r:'João 17:17'},
+  match:['honest','decis','famíl','famil','conduta','amigos','adoracao','adoração','batismo','lealdade','religiao','religião','diversoes','diversões','roupa','dinheiro'],
+  mc:[
+   {q:"O que a Bíblia diz sobre ser honesto?", o:["Devemos sempre falar a verdade","Mentir às vezes é bom","Não importa","Só com amigos"], a:0, hint:"Hebreus 13:18"},
+   {q:"Como escolher bons amigos?", o:["Que amam a Jeová e fazem o bem","Os mais ricos","Os mais fortes","Qualquer um"], a:0, hint:"1 Coríntios 15:33"},
+   {q:"O que ajuda uma família a ser feliz?", o:["Amor, respeito e seguir a Bíblia","Muito dinheiro","Brigar","Ignorar-se"], a:0, hint:"Efésios 5-6"},
+   {q:"Como agradar a Jeová pelo modo de falar?", o:["Com palavras bondosas e verdadeiras","Gritando","Xingando","Mentindo"], a:0, hint:"Efésios 4:29"},
+   {q:"Qual é a adoração que agrada a Deus?", o:["A que segue a Bíblia, só a Jeová","Qualquer uma","A mais bonita","A mais antiga"], a:0, hint:"João 4:24"},
+   {q:"O que fazer ao escolher diversões?", o:["Escolher as que agradam a Jeová","Qualquer coisa","As mais violentas","Não pensar"], a:0, hint:"Filipenses 4:8"},
+   {q:"Por que continuar leal a Jeová nas dificuldades?", o:["Porque o amamos e ele cuida de nós","Por medo","Por dinheiro","Sem motivo"], a:0, hint:"Lealdade por amor"}
+  ],
+  tf:[
+   {s:"A Bíblia nos ensina a sempre ser honestos.", a:true, why:""},
+   {s:"Os amigos que escolhemos não influenciam a gente.", a:false, why:"As más companhias estragam bons hábitos."},
+   {s:"Amor e respeito ajudam a família a ser feliz.", a:true, why:""},
+   {s:"Só a adoração que segue a Bíblia agrada a Jeová.", a:true, why:""}
+  ],
+  essay:[
+   {q:"Por que ser honesto sempre vale a pena?", kw:["confiança","confianca","verdade","paz","jeová","jeova","respeito","amizade"], guide:"A honestidade gera confiança e agrada a Jeová."},
+   {q:"Como escolher bem os amigos e as diversões?", kw:["bons","jeová","jeova","bem","evitar","respeito","bíblia","biblia"], guide:"Escolhendo o que é bom e agrada a Jeová, evitando o que faz mal."}
+  ],
+  kw:[{w:'HONESTIDADE',hint:"Sempre falar a verdade"},{w:'AMIZADE',hint:"Escolher bons amigos"},{w:'FAMÍLIA',hint:"Feliz com amor e respeito"},{w:'LEALDADE',hint:"Ficar firme com Jeová"},{w:'VERDADE',hint:"O que a Bíblia é"},{w:'RESPEITO',hint:"Tratar todos bem"}],
+  pairs:[["Sempre falar a verdade","Honestidade"],["Bons amigos amam","Jeová"],["Família feliz","Amor e respeito"],["Firme com Jeová","Lealdade"]]
+ },
+
+ {id:'biblia', title:'Conhecendo a Bíblia', emoji:'📖',
+  verse:{t:'A tua palavra é uma lâmpada para o meu pé.', r:'Salmo 119:105'},
+  match:['biblia','bible','escrituras','scripture'],
+  mc:[
+   {q:"Quantos livros a Bíblia tem no total?", o:["66","40","12","100"], a:0, hint:"39 + 27"},
+   {q:"Qual é o nome de Deus revelado na Bíblia?", o:["Jeová","Anjo","Faraó","César"], a:0, hint:"Salmo 83:18"},
+   {q:"Cerca de quantos homens escreveram a Bíblia?", o:["40","2","400","10"], a:0, hint:"Guiados por Deus"},
+   {q:"Em quanto tempo a Bíblia foi escrita, aproximadamente?", o:["1600 anos","1 ano","50 anos","10 anos"], a:0, hint:"Muitos séculos"},
+   {q:"As duas partes principais da Bíblia são chamadas...", o:["Escrituras Hebraicas e Gregas","Cartas e mapas","Poesia e história","Norte e sul"], a:0, hint:"Antigo e Novo Testamento"},
+   {q:"Quem guiou (inspirou) a escrita da Bíblia?", o:["Jeová","Os reis","Os soldados","Ninguém"], a:0, hint:"2 Timóteo 3:16"},
+   {q:"Qual é o primeiro livro da Bíblia?", o:["Gênesis","Apocalipse","Atos","Salmos"], a:0, hint:"O livro do começo"},
+   {q:"Para que a Bíblia é útil?", o:["Ensinar a viver bem","Só decorar","Nada","Brincar"], a:0, hint:"Um guia para a vida"}
+  ],
+  tf:[
+   {s:"A Bíblia tem 66 livros.", a:true, why:""},
+   {s:"O nome de Deus é Jeová.", a:true, why:""},
+   {s:"A Bíblia foi escrita por um só homem em um dia.", a:false, why:"Cerca de 40 homens, ao longo de 1600 anos."},
+   {s:"A Bíblia é útil para nos ensinar.", a:true, why:""},
+   {s:"Ninguém guiou a escrita da Bíblia.", a:false, why:"Jeová inspirou os escritores."}
+  ],
+  essay:[
+   {q:"Por que a Bíblia é um livro tão especial?", kw:["deus","jeová","jeova","verdade","guia","sabedoria","vida","ensina","palavra"], guide:"Ela vem de Jeová e nos ensina a viver bem."},
+   {q:"Qual história da Bíblia é sua favorita e por quê?", kw:["porque","gosto","aprend","davi","noé","noe","jesus","daniel","jonas"], guide:"Pode ser qualquer relato — o importante é a lição."},
+   {q:"Como a Bíblia pode ajudar você no dia a dia?", kw:["decis","certo","amor","paz","conselho","orar","ajuda","escolha"], guide:"Ela dá bons conselhos e ajuda a fazer o certo."}
+  ],
+  kw:[
+   {w:'BÍBLIA', hint:"O livro de Deus"},
+   {w:'JEOVÁ', hint:"O nome de Deus"},
+   {w:'FÉ', hint:"Confiança em Deus"},
+   {w:'VERDADE', hint:"O que a Bíblia ensina"},
+   {w:'ESPERANÇA', hint:"O futuro que a Bíblia promete"},
+   {w:'SABEDORIA', hint:"O bom senso que a Bíblia dá"}
+  ],
+  pairs:[["Livros da Bíblia","66"],["Nome de Deus","Jeová"],["Escritores","Cerca de 40"],["Primeiro livro","Gênesis"],["A Bíblia é","Inspirada por Deus"]]
+ }
+];
+
+/* ---------- Validação estrita do link jw.org ---------- */
+function parseJw(raw){
+  const s = (raw||'').trim();
+  if(!s) return {ok:false, reason:'empty'};
+  let u;
+  try{ u = new URL(s); }
+  catch{
+    try{ u = new URL('https://'+s); }
+    catch{ return {ok:false, reason:'format'}; }
+  }
+  if(u.protocol!=='http:' && u.protocol!=='https:') return {ok:false, reason:'proto'};
+  const host = u.hostname.toLowerCase();
+  const ok = host==='jw.org' || host.endsWith('.jw.org');
+  if(!ok) return {ok:false, reason:'domain', host};
+  return {ok:true, url:u, host};
+}
+
+/* pequena função hash p/ escolher tema quando o link não tem pista clara */
+function hashStr(s){ let h=0; for(let i=0;i<s.length;i++){ h=(h*31 + s.charCodeAt(i))|0; } return Math.abs(h); }
+
+function pickTopic(url){
+  const hay = noAcc((url.pathname + ' ' + url.hash + ' ' + url.search).toLowerCase());
+  for(const t of TOPICS){
+    if(t.match.some(m => hay.includes(noAcc(m)))) return t;
+  }
+  return TOPICS[hashStr(url.pathname||url.href) % TOPICS.length];
+}
+
+function detectKind(url){
+  const s = (url.pathname + url.hash).toLowerCase();
+  return /video|mediaitems|\/vod|assist|watch/.test(s) ? 'video' : 'artigo';
+}
+
+/* Monta a lição ativa a partir do tema (com cópia editável) */
+let LESSON = null;
+function buildLesson(topic, opts={}){
+  const L = JSON.parse(JSON.stringify(topic));   // cópia editável
+  L.kind = opts.kind || (opts.url ? detectKind(opts.url) : 'artigo');
+  L.src  = opts.src  || (opts.url ? opts.url.href : '');
+  if(opts.title) L.title = opts.title;
+  if(opts.emoji) L.emoji = opts.emoji;
+  L.book = opts.book || '';        // ex.: "Aprenda com as Histórias da Bíblia · Lição 5"
+  // Questionário = mistura de múltipla escolha + verdadeiro/falso (10 a 20)
+  L.quizCount = Math.min(20, Math.max(10, L.mc.length + L.tf.length));
+  return L;
+}
+
+/* =====================================================
+   ESTUDANTES (CRUD em localStorage)
+   ===================================================== */
+const SKEY='mjb:students', AKEY='mjb:active';
+const COLORS=['#6C4CE0','#EC4899','#F5A524','#2FB37A','#3B82F6','#FF6B6B','#12B3A6','#8B5CF6'];
+/* Somente emojis neutros: animais, natureza, esportes, estudo e expressões felizes.
+   (Sem magia/fantasia — nada de unicórnios, sereias, fadas, bruxos etc.) */
+const EMOJIS=['🦁','🐧','🐬','🐢','🐼','🦉','🐝','🦋','🐨','🐘','🦒','🐰','🌻','🌳','🌈','⭐','⚽','🏀','📚','✏️','🎨','😀'];
+let students = load();
+let activeId = localStorage.getItem(AKEY) || null;
+function load(){ try{ return JSON.parse(localStorage.getItem(SKEY))||[]; }catch{ return []; } }
+function save(){ localStorage.setItem(SKEY, JSON.stringify(students)); }
+function activeStudent(){ return students.find(s=>s.id===activeId) || null; }
+
+function applyTheme(){
+  const a = activeStudent();
+  const c = a ? a.color : '#6C4CE0';
+  document.documentElement.style.setProperty('--kid', c);
+  const chipAv=$('#chipAv'), chipName=$('#chipName');
+  if(a){ chipAv.textContent=a.emoji; chipName.textContent=a.name; }
+  else { chipAv.textContent='🙂'; chipName.textContent='Escolher estudante'; }
+}
+function cheer(){
+  const a=activeStudent();
+  const name=a?a.name:''; const emo=a?a.emoji+' ':'';
+  const teen = a && a.age==='adolescente';
+  const base = teen
+    ? [`${emo}Mandou muito bem${name?', '+name:''}!`, `${emo}Excelente trabalho${name?', '+name:''}!`, `${emo}Você arrasou${name?', '+name:''}!`]
+    : [`${emo}Muito bem${name?', '+name:''}!`, `${emo}Que legal${name?', '+name:''}!`, `${emo}Você conseguiu${name?', '+name:''}!`];
+  return base[Math.floor(Math.random()*base.length)];
+}
+function kidTag(){ const a=activeStudent(); return a? (a.emoji+' '+a.name) : ''; }
+
+/* --------- render lista + form de estudantes --------- */
+let formAge='crianca', formColor=COLORS[0], formEmoji=EMOJIS[0], editingId=null;
+function renderStudents(){
+  const list=$('#stuList');
+  if(!students.length){
+    list.innerHTML='<div class="stu-empty">Nenhum estudante ainda.<br>Cadastre o primeiro abaixo! 👇</div>';
+  } else {
+    list.innerHTML = students.map(s=>`
+      <div class="stu ${s.id===activeId?'active':''}" style="--sc:${s.color}">
+        <div class="av">${s.emoji}</div>
+        <b>${esc(s.name)}</b>
+        <small>${s.age==='adolescente'?'Adolescente':'Criança'}</small>
+        <div class="row">
+          <button class="mini sel" data-act="select" data-id="${s.id}">${s.id===activeId?'✓ Ativo':'Ativar'}</button>
+          <button class="mini" data-act="edit" data-id="${s.id}">✏️</button>
+          <button class="mini" data-act="del" data-id="${s.id}">🗑️</button>
+        </div>
+      </div>`).join('');
+  }
+}
+function renderColorSwatches(){
+  $('#stuColors').innerHTML = COLORS.map(c=>`<button type="button" class="swatch ${c===formColor?'on':''}" data-color="${c}" style="background:${c}" aria-label="Cor ${c}"></button>`).join('');
+}
+function renderEmojiPick(){
+  $('#stuEmojis').innerHTML = EMOJIS.map(e=>`<button type="button" class="${e===formEmoji?'on':''}" data-emoji="${e}">${e}</button>`).join('');
+}
+function resetForm(){
+  editingId=null; formAge='crianca'; formColor=COLORS[0]; formEmoji=EMOJIS[0];
+  $('#stuId').value=''; $('#stuName').value='';
+  $('#formTitle').textContent='➕ Novo estudante';
+  $('#stuSave').textContent='Salvar estudante';
+  $$('#stuAge button').forEach(b=>b.classList.toggle('on', b.dataset.age==='crianca'));
+  renderColorSwatches(); renderEmojiPick();
+}
+function editStudent(id){
+  const s=students.find(x=>x.id===id); if(!s) return;
+  editingId=id; formAge=s.age; formColor=s.color; formEmoji=s.emoji;
+  $('#stuId').value=id; $('#stuName').value=s.name;
+  $('#formTitle').textContent='✏️ Editar estudante';
+  $('#stuSave').textContent='Atualizar';
+  $$('#stuAge button').forEach(b=>b.classList.toggle('on', b.dataset.age===s.age));
+  renderColorSwatches(); renderEmojiPick();
+  $('#stuName').focus();
+}
+
+/* =====================================================
+   overlays helpers
+   ===================================================== */
+let lastFocus=null;
+function openOverlay(id){ lastFocus=document.activeElement; const o=$('#'+id); o.classList.add('show'); const f=o.querySelector('input,button,textarea'); if(f) setTimeout(()=>f.focus(),50); }
+function closeOverlay(id){ $('#'+id).classList.remove('show'); if(lastFocus&&lastFocus.focus) lastFocus.focus(); }
+document.addEventListener('click', e=>{
+  const c=e.target.closest('[data-close]'); if(c) closeOverlay(c.dataset.close);
+  const ov=e.target.classList && e.target.classList.contains('overlay'); if(ov) e.target.classList.remove('show');
+});
+document.addEventListener('keydown', e=>{ if(e.key==='Escape'){ $$('.overlay.show').forEach(o=>o.classList.remove('show')); } });
+
+/* =====================================================
+   confetti
+   ===================================================== */
+function confetti(n=90){
+  if(REDUCE){ return; }
+  const layer=$('#confetti');
+  const colors=[getComputedStyle(document.documentElement).getPropertyValue('--kid').trim()||'#6C4CE0','#F5A524','#2FB37A','#EC4899','#3B82F6','#FF6B6B'];
+  for(let i=0;i<n;i++){
+    const c=document.createElement('div'); c.className='conf';
+    c.style.left=Math.random()*100+'vw';
+    c.style.top=(-10-Math.random()*20)+'vh';
+    c.style.background=colors[i%colors.length];
+    c.style.animationDuration=(2.6+Math.random()*2)+'s';
+    c.style.animationDelay=(Math.random()*.5)+'s';
+    c.style.transform=`rotate(${Math.random()*360}deg)`;
+    if(Math.random()<.5) c.style.borderRadius='50%';
+    layer.appendChild(c);
+    setTimeout(()=>c.remove(), 5200);
+  }
+}
+
+/* =====================================================
+   HUB de jogos
+   ===================================================== */
+const GAMES=[
+  {id:'quiz',   name:'Questionário',    icon:'📝', color:'var(--grape)', desc:'As perguntas da lição, uma a uma.'},
+  {id:'balloon',name:'Estourar Balão',  icon:'🎈', color:'var(--coral)', desc:'Estoure o balão da resposta certa.'},
+  {id:'ws',     name:'Caça-Palavras',   icon:'🔍', color:'var(--teal)',  desc:'Ache as palavras-chave escondidas.'},
+  {id:'hangman',name:'Jogo da Forca',   icon:'🪢', color:'var(--blue)',  desc:'Adivinhe a palavra pela dica.'},
+  {id:'memory', name:'Jogo da Memória', icon:'🧠', color:'var(--amber)', desc:'Combine os pares que se relacionam.'},
+  {id:'essay',  name:'Dissertativas',   icon:'✍️', color:'var(--leaf)',  desc:'Responda com suas palavras.'},
+  {id:'tf',     name:'Verdadeiro ou Falso', icon:'⚖️', color:'var(--rose)', desc:'Decida rápido: é verdade?'}
+];
+function renderHub(){
+  $('#hub').innerHTML = GAMES.map((g,i)=>`
+    <button class="game-card" data-game="${g.id}" style="--gc:${g.color}">
+      <span class="num">${i+1}</span>
+      <span class="ico">${g.icon}</span>
+      <h3>${g.name}</h3>
+      <p>${g.desc}</p>
+      <span class="play">Jogar <span aria-hidden="true">→</span></span>
+    </button>`).join('');
+}
+
+/* =====================================================
+   Gerador (validação + montagem da lição)
+   ===================================================== */
+const input=$('#linkInput'), msg=$('#linkMsg');
+function setMsg(kind, html){ msg.className='msg '+kind; msg.innerHTML=html; }
+function liveValidate(){
+  const v=input.value.trim();
+  if(!v){ input.classList.remove('valid','invalid'); setMsg('hint','Aceitamos somente links do domínio oficial <b>jw.org</b>.'); return; }
+  const r=parseJw(v);
+  if(r.ok){ input.classList.add('valid'); input.classList.remove('invalid'); setMsg('ok','✅ Link do jw.org válido! Pode gerar a lição.'); }
+  else { input.classList.add('invalid'); input.classList.remove('valid');
+    setMsg('err','🚫 Apenas links do <b>jw.org</b> são aceitos.'+(r.host?` (você colou de <b>${esc(r.host)}</b>)`:'')); }
+}
+input.addEventListener('input', liveValidate);
+
+$('#genForm').addEventListener('submit', e=>{
+  e.preventDefault();
+  const r=parseJw(input.value);
+  if(!r.ok){
+    input.classList.add('invalid'); input.classList.remove('valid');
+    input.focus();
+    if(r.reason==='empty') setMsg('err','✋ Cole primeiro um link do jw.org.');
+    else if(r.reason==='format') setMsg('err','🚫 Esse texto não parece um endereço válido. Use um link do <b>jw.org</b>.');
+    else setMsg('err','🚫 Apenas links do <b>jw.org</b> são aceitos.'+(r.host?` (você colou de <b>${esc(r.host)}</b>)`:''));
+    // pequeno tremor
+    const g=$('.gen'); g.style.animation='shake .4s'; setTimeout(()=>g.style.animation='',400);
+    return;
+  }
+  const topic=pickTopic(r.url);
+  LESSON=buildLesson(topic, {url:r.url});
+  showLesson();
+});
+
+function showLesson(){
+  $('#heroMark').classList.add('on');
+  $('#lsEmo').textContent=LESSON.emoji;
+  $('#lsTitle').textContent=LESSON.title;
+  $('#lsKind').textContent = LESSON.book ? 'Lição' : (LESSON.kind==='video'?'Vídeo':'Artigo');
+  $('#lsCount').textContent = LESSON.quizCount+' perguntas';
+  $('#lsVerse').innerHTML = `“${esc(LESSON.verse.t)}” <b>— ${esc(LESSON.verse.r)}</b>`
+    + (LESSON.book ? `<br><span style="font-style:normal;color:var(--grape);font-weight:800;font-size:.85rem">📚 ${esc(LESSON.book)}</span>` : '');
+  const src=$('#lsSrc'); if(LESSON.src){ src.href=LESSON.src; src.style.display='inline-block'; src.textContent='🔗 abrir no jw.org'; } else src.style.display='none';
+  renderHub();
+  const sec=$('#lesson'); sec.classList.add('show');
+  setTimeout(()=>sec.scrollIntoView({behavior:REDUCE?'auto':'smooth', block:'start'}), 80);
+}
+
+/* Sample chips (links de exemplo do jw.org p/ demonstração) */
+const SAMPLES=[
+  {label:'🌈 Noé e a arca', url:'https://www.jw.org/pt/biblioteca/livros/aprenda-com-as-historias-da-biblia/noe-obedece-a-deus/'},
+  {label:'🎯 Davi e Golias', url:'https://www.jw.org/pt/biblioteca/livros/historias-biblicas/davi-e-golias/'},
+  {label:'🦁 Daniel e os leões', url:'https://www.jw.org/pt/biblioteca/videos/#pt/mediaitems/coragem-daniel-leoes/'},
+  {label:'⭐ A vida de Jesus', url:'https://www.jw.org/pt/ensinos-biblicos/quem-foi-jesus/'},
+  {label:'🙏 A oração', url:'https://www.jw.org/pt/ensinos-biblicos/oracao-ajuda-de-deus/como-orar/'}
+];
+$('#sampleChips').innerHTML = SAMPLES.map((s,i)=>`<button type="button" class="chip-btn" data-i="${i}">${s.label}</button>`).join('');
+$('#sampleChips').addEventListener('click', e=>{
+  const b=e.target.closest('.chip-btn'); if(!b) return;
+  input.value=SAMPLES[+b.dataset.i].url; liveValidate(); input.focus();
+});
+
+/* lesson action buttons */
+$('#playQuiz').addEventListener('click', ()=>openGame('quiz'));
+$('#newBtn').addEventListener('click', ()=>{
+  input.value=''; liveValidate(); $('#heroMark').classList.remove('on');
+  $('#lesson').classList.remove('show');
+  window.scrollTo({top:0, behavior:REDUCE?'auto':'smooth'}); input.focus();
+});
+$('#editBtn').addEventListener('click', openEditor);
+$('#hub').addEventListener('click', e=>{ const c=e.target.closest('.game-card'); if(c) openGame(c.dataset.game); });
+
+/* =====================================================
+   Estudantes — eventos
+   ===================================================== */
+$('#studentChip').addEventListener('click', ()=>{ renderStudents(); resetForm(); openOverlay('studentsModal'); });
+$('#stuList').addEventListener('click', e=>{
+  const b=e.target.closest('[data-act]'); if(!b) return;
+  const id=b.dataset.id, act=b.dataset.act;
+  if(act==='select'){ activeId=id; localStorage.setItem(AKEY,id); applyTheme(); renderStudents(); }
+  else if(act==='edit'){ editStudent(id); }
+  else if(act==='del'){
+    students=students.filter(s=>s.id!==id);
+    if(activeId===id){ activeId=null; localStorage.removeItem(AKEY); }
+    save(); applyTheme(); renderStudents(); if(editingId===id) resetForm();
+  }
+});
+$('#stuAge').addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return; formAge=b.dataset.age; $$('#stuAge button').forEach(x=>x.classList.toggle('on',x===b)); });
+$('#stuColors').addEventListener('click', e=>{ const b=e.target.closest('.swatch'); if(!b) return; formColor=b.dataset.color; renderColorSwatches(); });
+$('#stuEmojis').addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return; formEmoji=b.dataset.emoji; renderEmojiPick(); });
+$('#stuCancel').addEventListener('click', resetForm);
+$('#stuForm').addEventListener('submit', e=>{
+  e.preventDefault();
+  const name=$('#stuName').value.trim(); if(!name) return;
+  if(editingId){
+    const s=students.find(x=>x.id===editingId);
+    if(s){ s.name=name; s.age=formAge; s.color=formColor; s.emoji=formEmoji; }
+  } else {
+    const id='s'+hashStr(name+formEmoji)+students.length+''+ (students.reduce((a,s)=>a+s.name.length,0));
+    students.push({id, name, age:formAge, color:formColor, emoji:formEmoji});
+    activeId=id; localStorage.setItem(AKEY,id);
+  }
+  save(); applyTheme(); renderStudents(); resetForm();
+});
+
+/* =====================================================
+   Editor rápido (perguntas / palavras)
+   ===================================================== */
+function openEditor(){
+  const b=$('#editorBody');
+  b.innerHTML=`
+    <p style="color:var(--ink-soft);font-weight:700;margin-bottom:16px">Ajuste rapidamente as perguntas de múltipla escolha e as palavras-chave. As mudanças valem para todos os jogos desta lição.</p>
+    <h4 style="font-family:var(--fdisplay);font-size:1.1rem;margin:0 0 10px">📝 Perguntas de múltipla escolha</h4>
+    <div id="edMc"></div>
+    <h4 style="font-family:var(--fdisplay);font-size:1.1rem;margin:20px 0 10px">🔤 Palavras-chave (forca, caça-palavras, balões)</h4>
+    <div id="edKw"></div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:22px">
+      <button class="btn" id="edDone">✅ Pronto</button>
+    </div>`;
+  renderEdMc(); renderEdKw();
+  $('#edDone').onclick=()=>{ LESSON=rebuildQuiz(LESSON); $('#lsCount').textContent=LESSON.quizCount+' perguntas'; closeOverlay('editorModal'); };
+  openOverlay('editorModal');
+}
+function rebuildQuiz(L){
+  const items = L.mc.length + L.tf.length;
+  L.quizCount = Math.min(20, Math.max(Math.min(10,items), items));
+  return L;
+}
+function renderEdMc(){
+  const wrap=$('#edMc');
+  wrap.innerHTML=LESSON.mc.map((m,i)=>`
+    <div style="border:2px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px">
+      <input type="text" value="${esc(m.q)}" data-mc="${i}" data-f="q" style="width:100%;border:2px solid var(--line);border-radius:10px;padding:9px;font-weight:800;margin-bottom:8px">
+      ${m.o.map((op,j)=>`<label style="display:flex;align-items:center;gap:8px;margin:5px 0;font-weight:700;font-size:.9rem">
+        <input type="radio" name="mc${i}" ${j===m.a?'checked':''} data-mc="${i}" data-correct="${j}">
+        <input type="text" value="${esc(op)}" data-mc="${i}" data-opt="${j}" style="flex:1;border:2px solid var(--line);border-radius:9px;padding:7px;font-weight:700">
+      </label>`).join('')}
+    </div>`).join('');
+  wrap.oninput=e=>{
+    const t=e.target, i=+t.dataset.mc;
+    if(t.dataset.f==='q') LESSON.mc[i].q=t.value;
+    else if(t.dataset.opt!=null) LESSON.mc[i].o[+t.dataset.opt]=t.value;
+    else if(t.dataset.correct!=null && t.checked) LESSON.mc[i].a=+t.dataset.correct;
+  };
+}
+function renderEdKw(){
+  const wrap=$('#edKw');
+  wrap.innerHTML=LESSON.kw.map((k,i)=>`
+    <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+      <input type="text" value="${esc(k.w)}" data-kw="${i}" data-f="w" style="flex:1 1 120px;border:2px solid var(--line);border-radius:10px;padding:9px;font-weight:800;text-transform:uppercase">
+      <input type="text" value="${esc(k.hint)}" data-kw="${i}" data-f="hint" placeholder="dica" style="flex:2 1 180px;border:2px solid var(--line);border-radius:10px;padding:9px;font-weight:600">
+    </div>`).join('');
+  wrap.oninput=e=>{
+    const t=e.target, i=+t.dataset.kw;
+    if(t.dataset.f==='w') LESSON.kw[i].w=t.value.toUpperCase();
+    else LESSON.kw[i].hint=t.value;
+  };
+}
+
+/* =====================================================
+   ARENA + JOGOS
+   ===================================================== */
+const arenaMain=$('#arenaMain');
+function setArena(color,title,score){
+  $('#arena').style.setProperty('--ac', color);
+  $('#arenaTitle').innerHTML=title;
+  $('#arenaScore').textContent=score||'';
+}
+function openGame(id){
+  const g=GAMES.find(x=>x.id===id);
+  setArena(g.color, g.icon+' '+g.name, '');
+  arenaMain.innerHTML='';
+  openOverlay('arena');
+  ({quiz:Quiz, balloon:Balloon, ws:WordSearch, hangman:Hangman, memory:Memory, essay:Essay, tf:TrueFalse}[id])();
+}
+function nextBtn(label, onClick, color, shadow){
+  const nw=$('#nw'); nw.innerHTML='';
+  const b=document.createElement('button'); b.className='btn'; b.textContent=label;
+  if(color){ b.style.background=color; b.style.boxShadow='0 6px 0 '+shadow; }
+  b.onclick=onClick; nw.appendChild(b); b.focus();
+}
+function resultPanel(emoji,title,stars,msg,onReplay){
+  arenaMain.innerHTML=`<div class="result">
+    <div class="big-emo">${emoji}</div>
+    <h3>${esc(title)}</h3>
+    <div class="stars" aria-hidden="true">${stars||''}</div>
+    <p>${esc(msg)}</p>
+    <div class="row">
+      <button class="btn" id="rpReplay">🔁 Jogar de novo</button>
+      <button class="btn ghost" id="rpClose">Voltar aos jogos</button>
+    </div></div>`;
+  $('#rpReplay').onclick=()=>{ arenaMain.innerHTML=''; onReplay(); };
+  $('#rpClose').onclick=()=>closeOverlay('arena');
+}
+const starStr = p => '⭐'.repeat(p>=0.8?3:p>=0.5?2:1);
+
+/* ---------- 1) Questionário (múltipla escolha + V/F) ---------- */
+function Quiz(){
+  const pool=[
+    ...LESSON.mc.map(m=>({type:'mc',q:m.q,o:m.o.slice(),a:m.a,hint:m.hint})),
+    ...LESSON.tf.map(t=>({type:'tf',q:t.s,a:t.a,why:t.why}))
+  ];
+  const list=shuffle(pool).slice(0, LESSON.quizCount);
+  let i=0, score=0;
+  render();
+  function render(){
+    if(i>=list.length) return done();
+    setArena('var(--grape)','📝 Questionário', `${i+1}/${list.length} · ⭐ ${score}`);
+    const it=list[i];
+    const opts = it.type==='mc'
+      ? it.o.map((o,j)=>({txt:o, correct:j===it.a}))
+      : [{txt:'✅ Verdadeiro', correct:it.a===true},{txt:'❌ Falso', correct:it.a===false}];
+    arenaMain.innerHTML=`
+      <div class="progress"><i style="width:${(i/list.length)*100}%"></i></div>
+      <div class="q-text">${esc(it.q)}</div>
+      <div class="opts ${it.type==='tf'?'tf-btns':''}">
+        ${opts.map((o,j)=>`<button class="opt" data-j="${j}">${it.type==='mc'?`<span class="k">${String.fromCharCode(65+j)}</span>`:''}<span>${esc(o.txt)}</span></button>`).join('')}
+      </div>
+      <div class="feedback" id="fb"></div>
+      <div class="next-wrap" id="nw"></div>`;
+    const btns=$$('.opt',arenaMain);
+    btns.forEach((b,j)=>b.onclick=()=>{
+      btns.forEach(x=>x.disabled=true);
+      const correct=opts[j].correct;
+      btns[opts.findIndex(o=>o.correct)].classList.add('correct');
+      if(!correct) b.classList.add('wrong'); else score++;
+      const note=it.hint||it.why;
+      $('#fb').innerHTML = correct ? `🎉 ${esc(cheer())}`
+        : `😊 Quase! A resposta certa está em verde.${note?`<span class="why">${esc(note)}</span>`:''}`;
+      setArena('var(--grape)','📝 Questionário', `${i+1}/${list.length} · ⭐ ${score}`);
+      nextBtn(i===list.length-1?'Ver resultado 🏁':'Próxima →', ()=>{i++;render();});
+    });
+  }
+  function done(){
+    const p=score/list.length;
+    if(p>=0.5) confetti();
+    setArena('var(--grape)','📝 Questionário', `⭐ ${score}/${list.length}`);
+    resultPanel(p>=0.8?'🏆':p>=0.5?'🎉':'💪', `${score} de ${list.length} acertos!`, starStr(p),
+      p>=0.8?`${cheer()} Você domina esta lição!`:'Bom trabalho! Que tal tentar de novo?', Quiz);
+  }
+}
+
+/* ---------- 2) Estourar Balão ---------- */
+function Balloon(){
+  const list=shuffle(LESSON.mc);
+  const palette=['#FF6B6B','#F5A524','#3B82F6','#2FB37A','#EC4899','#12B3A6'];
+  let i=0, score=0;
+  render();
+  function render(){
+    if(i>=list.length) return done();
+    setArena('var(--coral)','🎈 Estourar Balão', `${i+1}/${list.length} · ⭐ ${score}`);
+    const it=list[i];
+    const order=shuffle(it.o.map((o,idx)=>({o, correct:idx===it.a})));
+    arenaMain.innerHTML=`
+      <div class="q-text">${esc(it.q)}</div>
+      <div class="feedback" id="fb" style="margin-top:0;margin-bottom:6px">Estoure o balão da resposta certa! 🎈</div>
+      <div class="balloon-field" id="field"></div>
+      <div class="next-wrap" id="nw"></div>`;
+    const field=$('#field');
+    order.forEach((op,idx)=>{
+      const col=palette[idx%palette.length];
+      const b=document.createElement('button');
+      b.className='balloon float'; b.style.animationDelay=(idx*0.35)+'s';
+      b.innerHTML=`<div class="bulb" style="background:${col};color:${col}"><span style="color:#fff">${esc(op.o)}</span></div><div class="str"></div>`;
+      b.onclick=()=>{
+        if(field.dataset.done) return;
+        if(op.correct){
+          field.dataset.done='1'; score++;
+          b.classList.remove('float'); b.classList.add('pop');
+          $('#fb').innerHTML=`🎉 ${esc(cheer())}`;
+          setArena('var(--coral)','🎈 Estourar Balão', `${i+1}/${list.length} · ⭐ ${score}`);
+          nextBtn(i===list.length-1?'Ver resultado 🏁':'Próxima →', ()=>{i++;render();}, 'var(--coral)','#d84a4a');
+        } else {
+          b.classList.add('miss'); setTimeout(()=>{b.classList.remove('miss'); b.style.opacity='.3'; b.style.pointerEvents='none';},400);
+          $('#fb').textContent='Ops! Esse não. Tente outro balão. 🤔';
+        }
+      };
+      field.appendChild(b);
+    });
+  }
+  function done(){ const p=score/list.length; if(p>=0.5) confetti();
+    resultPanel(p>=0.8?'🏆':'🎈', `${score} de ${list.length} balões certos!`, starStr(p), 'Você foi rápido e certeiro!', Balloon); }
+}
+
+/* ---------- 3) Caça-Palavras ---------- */
+function WordSearch(){
+  const uniq=[]; const seen=new Set();
+  for(const k of LESSON.kw){ const g=gridWord(k.w); if(g.length>=3 && g.length<=11 && !seen.has(g)){ seen.add(g); uniq.push({raw:k.w, g}); } if(uniq.length>=8) break; }
+  const longest=Math.max(...uniq.map(w=>w.g.length));
+  const size=Math.min(11, Math.max(10, longest+1));
+  const dirs=[[0,1],[0,-1],[1,0],[-1,0],[1,1],[-1,-1],[1,-1],[-1,1]];
+  const A='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  let grid, placed;
+  build();
+  function build(){
+    grid=Array.from({length:size},()=>Array(size).fill(''));
+    placed=[];
+    for(const w of uniq){
+      let ok=false;
+      for(let tr=0;tr<400 && !ok;tr++){
+        const d=dirs[Math.floor(Math.random()*dirs.length)], L=w.g.length;
+        const r=Math.floor(Math.random()*size), c=Math.floor(Math.random()*size);
+        const r2=r+d[0]*(L-1), c2=c+d[1]*(L-1);
+        if(r2<0||r2>=size||c2<0||c2>=size) continue;
+        let good=true;
+        for(let k=0;k<L;k++){ const ex=grid[r+d[0]*k][c+d[1]*k]; if(ex && ex!==w.g[k]){ good=false; break; } }
+        if(!good) continue;
+        const cells=[];
+        for(let k=0;k<L;k++){ const cr=r+d[0]*k, cc=c+d[1]*k; grid[cr][cc]=w.g[k]; cells.push([cr,cc]); }
+        placed.push({raw:w.raw, g:w.g, cells, found:false}); ok=true;
+      }
+    }
+    for(let r=0;r<size;r++)for(let c=0;c<size;c++) if(!grid[r][c]) grid[r][c]=A[Math.floor(Math.random()*26)];
+  }
+  setArena('var(--teal)','🔍 Caça-Palavras','');
+  arenaMain.innerHTML=`
+    <p style="text-align:center;color:var(--ink-soft);font-weight:700;margin-bottom:12px">Toque na 1ª e depois na última letra de cada palavra.</p>
+    <div style="overflow-x:auto"><div class="ws-grid" id="wsGrid" style="grid-template-columns:repeat(${size},1fr)"></div></div>
+    <div class="ws-words" id="wsWords"></div>`;
+  const gEl=$('#wsGrid');
+  for(let r=0;r<size;r++)for(let c=0;c<size;c++){ const b=document.createElement('button'); b.className='ws-cell'; b.dataset.r=r; b.dataset.c=c; b.textContent=grid[r][c]; gEl.appendChild(b); }
+  const cellAt=(r,c)=>gEl.querySelector(`[data-r="${r}"][data-c="${c}"]`);
+  function renderWords(){ $('#wsWords').innerHTML=placed.map(w=>`<span class="ws-word ${w.found?'got':''}">${esc(w.raw)}</span>`).join(''); }
+  renderWords();
+  let sel=null;
+  gEl.onclick=e=>{
+    const cell=e.target.closest('.ws-cell'); if(!cell) return;
+    const r=+cell.dataset.r, c=+cell.dataset.c;
+    if(!sel){ sel={r,c}; cell.classList.add('sel'); return; }
+    cellAt(sel.r,sel.c).classList.remove('sel');
+    if(sel.r===r && sel.c===c){ sel=null; return; }
+    const r1=sel.r,c1=sel.c; sel=null;
+    const straight=(r1===r)||(c1===c)||(Math.abs(r-r1)===Math.abs(c-c1));
+    if(!straight) return;
+    const dr=Math.sign(r-r1), dc=Math.sign(c-c1), len=Math.max(Math.abs(r-r1),Math.abs(c-c1))+1;
+    let str=''; const cells=[];
+    for(let k=0;k<len;k++){ const cr=r1+dr*k, cc=c1+dc*k; str+=grid[cr][cc]; cells.push([cr,cc]); }
+    const rev=str.split('').reverse().join('');
+    const hit=placed.find(w=>!w.found && (w.g===str||w.g===rev));
+    if(hit){ hit.found=true; cells.forEach(([cr,cc])=>cellAt(cr,cc).classList.add('found')); renderWords();
+      if(placed.every(w=>w.found)){ confetti(); setTimeout(()=>resultPanel('🏆','Você achou todas!','⭐⭐⭐',`${cheer()} Caça-palavras completo!`, WordSearch), 500); } }
+  };
+}
+
+/* ---------- 4) Jogo da Forca ---------- */
+function Hangman(){
+  const words=shuffle(LESSON.kw.map(k=>({raw:k.w, ans:gridWord(k.w), hint:k.hint}))).filter(w=>w.ans.length>=3);
+  const A='ABCDEFGHIJKLMNOPQRSTUVWXYZ', MAX=6;
+  let idx=0, solved=0;
+  play();
+  function play(){
+    if(idx>=words.length) return done();
+    setArena('var(--blue)','🪢 Jogo da Forca', `Palavra ${idx+1}/${words.length}`);
+    const w=words[idx]; const guessed=new Set(); let wrong=0;
+    arenaMain.innerHTML=`<div class="hm-wrap">
+      <svg class="hm-gallows" viewBox="0 0 180 200" aria-hidden="true">
+        <line x1="20" y1="190" x2="120" y2="190"/><line x1="50" y1="190" x2="50" y2="20"/>
+        <line x1="50" y1="20" x2="120" y2="20"/><line x1="120" y1="20" x2="120" y2="40"/>
+        <g class="man">
+          <circle class="p0" cx="120" cy="52" r="12"/>
+          <line class="p1" x1="120" y1="64" x2="120" y2="112"/>
+          <line class="p2" x1="120" y1="78" x2="98" y2="96"/>
+          <line class="p3" x1="120" y1="78" x2="142" y2="96"/>
+          <line class="p4" x1="120" y1="112" x2="102" y2="142"/>
+          <line class="p5" x1="120" y1="112" x2="138" y2="142"/>
+        </g>
+      </svg>
+      <div class="hm-right">
+        <div class="hm-hint">💡 ${esc(w.hint)}</div>
+        <div class="hm-word" id="hmWord"></div>
+        <div class="keys" id="keys">${A.split('').map(ch=>`<button class="key" data-k="${ch}">${ch}</button>`).join('')}</div>
+        <div class="feedback" id="fb"></div>
+        <div class="next-wrap" id="nw"></div>
+      </div></div>`;
+    const keysEl=$('#keys');
+    const draw=()=>$('#hmWord').innerHTML=w.ans.split('').map(ch=>`<span class="hm-slot">${guessed.has(ch)?ch:''}</span>`).join('');
+    draw();
+    keysEl.onclick=e=>{
+      const b=e.target.closest('.key'); if(!b||b.disabled) return;
+      const ch=b.dataset.k; guessed.add(ch); b.disabled=true;
+      if(w.ans.includes(ch)){ b.classList.add('hit'); draw();
+        if(w.ans.split('').every(x=>guessed.has(x))){ solved++; end(`🎉 ${esc(cheer())}`); } }
+      else { b.classList.add('miss'); wrong++;
+        for(let k=0;k<wrong;k++){ const el=arenaMain.querySelector('.p'+k); if(el) el.style.opacity=1; }
+        if(wrong>=MAX){ guessed.clear(); w.ans.split('').forEach(x=>guessed.add(x)); draw(); end(`A palavra era <b>${esc(w.raw)}</b>. Bora a próxima! 💪`); } }
+    };
+    function end(html){ $$('.key',keysEl).forEach(k=>k.disabled=true); $('#fb').innerHTML=html;
+      nextBtn(idx===words.length-1?'Ver resultado 🏁':'Próxima palavra →', ()=>{idx++;play();}, 'var(--blue)','#2563c9'); }
+  }
+  function done(){ const p=solved/words.length; if(p>=0.5) confetti();
+    resultPanel(p>=0.8?'🏆':'🪢', `Você acertou ${solved} de ${words.length}!`, starStr(p), 'Mandou bem nas palavras da lição!', Hangman); }
+}
+
+/* ---------- 5) Jogo da Memória ---------- */
+function Memory(){
+  const pairs=LESSON.pairs.slice(0,6);
+  const deck=shuffle(pairs.flatMap((p,i)=>[{id:i,txt:p[0]},{id:i,txt:p[1]}]));
+  const n=deck.length, cols=n<=8?4:(n<=10?5:4);
+  let flipped=[], matched=0, moves=0, lock=false;
+  setArena('var(--amber)','🧠 Jogo da Memória','');
+  arenaMain.innerHTML=`<div class="mem-stats" id="mstat">Combine os pares que se relacionam! · Jogadas: 0</div>
+    <div class="mem-grid" id="mgrid" style="grid-template-columns:repeat(${cols},minmax(60px,1fr));max-width:${cols*116}px"></div>`;
+  const g=$('#mgrid');
+  g.innerHTML=deck.map((c,i)=>`<button class="mem-card" data-i="${i}" aria-label="carta"><div class="mem-inner"><div class="mem-face mem-front">?</div><div class="mem-face mem-back">${esc(c.txt)}</div></div></button>`).join('');
+  g.onclick=e=>{
+    const card=e.target.closest('.mem-card'); if(!card||lock) return;
+    const i=+card.dataset.i;
+    if(card.classList.contains('flip')||card.classList.contains('done')) return;
+    card.classList.add('flip'); flipped.push({card,i});
+    if(flipped.length===2){
+      moves++; lock=true; $('#mstat').textContent=`Continue! · Jogadas: ${moves}`;
+      const [a,b]=flipped;
+      if(deck[a.i].id===deck[b.i].id){
+        setTimeout(()=>{ a.card.classList.add('done'); b.card.classList.add('done'); flipped=[]; lock=false; matched++;
+          if(matched===n/2){ confetti(); $('#mstat').textContent=`Completo em ${moves} jogadas! 🎉`;
+            setTimeout(()=>resultPanel('🏆','Todos os pares!','⭐⭐⭐',`${cheer()} Você completou em ${moves} jogadas.`, Memory),500); } },420);
+      } else {
+        setTimeout(()=>{ a.card.classList.remove('flip'); b.card.classList.remove('flip'); flipped=[]; lock=false; },850);
+      }
+    }
+  };
+}
+
+/* ---------- 6) Perguntas Dissertativas ---------- */
+function Essay(){
+  const list=LESSON.essay.slice();
+  let i=0;
+  render();
+  function render(){
+    if(i>=list.length){ confetti(); return resultPanel('✍️','Respostas enviadas!','⭐⭐⭐',`${cheer()} Continue pensando na Palavra de Deus.`, Essay); }
+    setArena('var(--leaf)','✍️ Perguntas Dissertativas', `${i+1}/${list.length}`);
+    const it=list[i];
+    arenaMain.innerHTML=`
+      <div class="progress"><i style="width:${(i/list.length)*100}%"></i></div>
+      <div class="q-text">${esc(it.q)}</div>
+      <div class="essay-box">
+        <textarea id="ans" placeholder="Escreva sua resposta com suas próprias palavras..."></textarea>
+        <div class="essay-fb" id="fb"></div>
+      </div>
+      <div class="next-wrap" id="nw"><button class="btn" id="send" style="background:var(--leaf);box-shadow:0 6px 0 #23935f">Enviar resposta ✓</button></div>`;
+    $('#send').onclick=()=>{
+      const val=$('#ans').value.trim(); if(val.length<2){ $('#ans').focus(); return; }
+      const low=noAcc(val.toLowerCase());
+      const hit=it.kw.some(k=>low.includes(noAcc(k.toLowerCase())));
+      const fb=$('#fb'); fb.className='essay-fb show '+(hit?'good':'tip');
+      fb.innerHTML = hit
+        ? `🌟 ${esc(cheer())} Você captou bem a ideia!<br><small style="font-weight:700;opacity:.85">Da lição: ${esc(it.guide)}</small>`
+        : `💡 Boa tentativa! Pense também nisto: <b>${esc(it.guide)}</b>`;
+      nextBtn(i===list.length-1?'Concluir 🏁':'Próxima →', ()=>{i++;render();}, 'var(--leaf)','#23935f');
+    };
+  }
+}
+
+/* ---------- 7) Verdadeiro ou Falso ---------- */
+function TrueFalse(){
+  const list=shuffle(LESSON.tf);
+  let i=0, score=0, streak=0;
+  render();
+  function render(){
+    if(i>=list.length){ const p=score/list.length; if(p>=0.5) confetti();
+      return resultPanel(p>=0.8?'🏆':'⚖️', `${score} de ${list.length} certas!`, starStr(p), 'Você é rápido no julgamento!', TrueFalse); }
+    setArena('var(--rose)','⚖️ Verdadeiro ou Falso', `${i+1}/${list.length} · 🔥 ${streak}`);
+    const it=list[i];
+    arenaMain.innerHTML=`
+      <div class="progress"><i style="width:${(i/list.length)*100}%"></i></div>
+      <div class="q-text">${esc(it.q)}</div>
+      <div class="opts tf-btns">
+        <button class="opt" data-v="true">✅ Verdadeiro</button>
+        <button class="opt" data-v="false">❌ Falso</button>
+      </div>
+      <div class="feedback" id="fb"></div>
+      <div class="next-wrap" id="nw"></div>`;
+    const btns=$$('.opt',arenaMain);
+    btns.forEach(b=>b.onclick=()=>{
+      const val=b.dataset.v==='true', correct=(val===it.a);
+      btns.forEach(x=>x.disabled=true);
+      btns.find(x=>(x.dataset.v==='true')===it.a).classList.add('correct');
+      if(!correct) b.classList.add('wrong');
+      if(correct){ score++; streak++; } else streak=0;
+      $('#fb').innerHTML=(correct?`🎉 ${esc(cheer())}`:`😊 Era <b>${it.a?'Verdadeiro':'Falso'}</b>.`)+(it.why?`<span class="why">${esc(it.why)}</span>`:'');
+      setArena('var(--rose)','⚖️ Verdadeiro ou Falso', `${i+1}/${list.length} · 🔥 ${streak}`);
+      nextBtn(i===list.length-1?'Ver resultado 🏁':'Próxima →', ()=>{i++;render();}, 'var(--rose)','#c22e78');
+    });
+  }
+}
+
+/* =====================================================
+   BIBLIOTECA PRONTA — catálogo dos 2 livros oficiais do jw.org
+   Cada lição aponta para o banco temático (th) que abastece
+   o questionário e todos os jogos.
+   ===================================================== */
+const BOOKS=[
+ { id:'b1', emoji:'📖', short:'Aprenda com as Histórias da Bíblia',
+   title:'Aprenda com as Histórias da Bíblia', count:103,
+   url:'https://www.jw.org/pt/biblioteca/livros/aprenda-historias-biblia/',
+   sections:[
+    {name:'Seção 1', lessons:[
+      {n:1,t:'Deus fez os céus e a Terra',th:'criacao'},
+      {n:2,t:'O primeiro homem e a primeira mulher',th:'criacao'}]},
+    {name:'Seção 2', lessons:[
+      {n:3,t:'Adão e Eva não obedeceram',th:'adao'},
+      {n:4,t:'Caim ficou com muita raiva',th:'adao'},
+      {n:5,t:'A arca de Noé',th:'noe'},
+      {n:6,t:'Oito pessoas e um novo mundo',th:'noe'}]},
+    {name:'Seção 3', lessons:[
+      {n:7,t:'A Torre de Babel',th:'biblia'},
+      {n:8,t:'Abraão e Sara obedeceram a Jeová',th:'abraao'},
+      {n:9,t:'O filho que Jeová prometeu',th:'abraao'},
+      {n:10,t:'Ló obedeceu a Deus',th:'abraao'},
+      {n:11,t:'Um pedido muito difícil',th:'abraao'},
+      {n:12,t:'Dois gêmeos diferentes',th:'abraao'},
+      {n:13,t:'Jacó e Esaú ficam de bem',th:'abraao'}]},
+    {name:'Seção 4', lessons:[
+      {n:14,t:'Um jovem que obedeceu a Deus',th:'jose'},
+      {n:15,t:'Jeová nunca esqueceu de José',th:'jose'},
+      {n:16,t:'A história de Jó',th:'vidacrista'},
+      {n:17,t:'Moisés não se esqueceu de Jeová',th:'moises'},
+      {n:18,t:'Deus fala com Moisés',th:'moises'},
+      {n:19,t:'As três primeiras pragas',th:'moises'},
+      {n:20,t:'Mais seis pragas',th:'moises'},
+      {n:21,t:'A décima praga',th:'moises'},
+      {n:22,t:'Um milagre no Mar Vermelho',th:'moises'}]},
+    {name:'Seção 5', lessons:[
+      {n:23,t:'Uma promessa importante',th:'moises'},
+      {n:24,t:'Eles não fizeram o que tinham prometido',th:'moises'},
+      {n:25,t:'Um lugar para adorar a Jeová',th:'moises'},
+      {n:26,t:'Os 12 espiões',th:'moises'},
+      {n:27,t:'Jeová castigou os rebeldes',th:'moises'},
+      {n:28,t:'A jumenta de Balaão',th:'moises'}]},
+    {name:'Seção 6', lessons:[
+      {n:29,t:'Jeová escolhe Josué',th:'josue'},
+      {n:30,t:'Raabe e os espiões',th:'josue'},
+      {n:31,t:'Josué e os gibeonitas',th:'josue'},
+      {n:32,t:'Duas mulheres corajosas',th:'josue'},
+      {n:33,t:'Rute e Noemi',th:'amor'},
+      {n:34,t:'Gideão e os 300 homens',th:'josue'},
+      {n:35,t:'A oração de Ana',th:'oracao'},
+      {n:36,t:'A promessa de Jefté',th:'josue'},
+      {n:37,t:'Jeová fala com Samuel',th:'oracao'},
+      {n:38,t:'Jeová deu força para Sansão',th:'josue'}]},
+    {name:'Seção 7', lessons:[
+      {n:39,t:'O primeiro rei de Israel',th:'davi'},
+      {n:40,t:'Davi e Golias',th:'davi'},
+      {n:41,t:'Davi e Saul',th:'davi'},
+      {n:42,t:'Jonatã foi um amigo corajoso e leal',th:'amor'},
+      {n:43,t:'O erro do rei Davi',th:'davi'}]},
+    {name:'Seção 8', lessons:[
+      {n:44,t:'Um templo para Jeová',th:'reino'},
+      {n:45,t:'A divisão do reino',th:'reino'},
+      {n:46,t:'Um teste no monte Carmelo',th:'elias'},
+      {n:47,t:'Jeová cuidou de Elias',th:'elias'},
+      {n:48,t:'O filho de uma viúva volta a viver',th:'elias'},
+      {n:49,t:'O fim de uma rainha má',th:'elias'},
+      {n:50,t:'Jeová defende Jeosafá',th:'elias'}]},
+    {name:'Seção 9', lessons:[
+      {n:51,t:'Naamã e a menininha israelita',th:'elias'},
+      {n:52,t:'O exército poderoso de Jeová',th:'elias'},
+      {n:53,t:'Jeoiada foi corajoso',th:'daniel'},
+      {n:54,t:'Jeová foi paciente com Jonas',th:'jonas'},
+      {n:55,t:'O anjo de Jeová protegeu Ezequias',th:'oracao'},
+      {n:56,t:'Josias amava aprender sobre Jeová',th:'biblia'}]},
+    {name:'Seção 10', lessons:[
+      {n:57,t:'Jeremias pregou com coragem',th:'daniel'},
+      {n:58,t:'A destruição de Jerusalém',th:'biblia'},
+      {n:59,t:'Quatro jovens obedecem a Jeová',th:'daniel'},
+      {n:60,t:'Um Reino que vai durar para sempre',th:'reino'},
+      {n:61,t:'Eles não adoraram a estátua',th:'daniel'},
+      {n:62,t:'Uma árvore muito alta',th:'daniel'},
+      {n:63,t:'As palavras que apareceram na parede',th:'daniel'},
+      {n:64,t:'Daniel na cova dos leões',th:'daniel'},
+      {n:65,t:'Ester salva o seu povo',th:'ester'},
+      {n:66,t:'Esdras ensinou a lei de Deus',th:'biblia'},
+      {n:67,t:'Os muros de Jerusalém',th:'oracao'}]},
+    {name:'Seção 11', lessons:[
+      {n:68,t:'Elisabete fica grávida',th:'nascimento'},
+      {n:69,t:'O anjo Gabriel visita Maria',th:'nascimento'},
+      {n:70,t:'O nascimento de Jesus',th:'nascimento'},
+      {n:71,t:'Jeová protegeu Jesus',th:'nascimento'},
+      {n:72,t:'Jesus vai ao templo',th:'nascimento'},
+      {n:73,t:'A mensagem de João Batista',th:'nascimento'}]},
+    {name:'Seção 12', lessons:[
+      {n:74,t:'Jesus se torna o Messias',th:'jesus'},
+      {n:75,t:'O Diabo testa Jesus',th:'jesus'},
+      {n:76,t:'Jesus expulsa os vendedores do templo',th:'jesus'},
+      {n:77,t:'Jesus e a mulher samaritana',th:'milagres'},
+      {n:78,t:'Jesus prega sobre o Reino de Deus',th:'reino'},
+      {n:79,t:'Jesus faz muitos milagres',th:'milagres'},
+      {n:80,t:'Jesus escolhe seus 12 apóstolos',th:'jesus'},
+      {n:81,t:'O Sermão do Monte',th:'amor'},
+      {n:82,t:'Jesus ensina o jeito certo de orar',th:'oracao'},
+      {n:83,t:'Jesus alimenta uma multidão',th:'milagres'},
+      {n:84,t:'Jesus anda por cima da água',th:'milagres'},
+      {n:85,t:'Jesus cura um cego',th:'milagres'},
+      {n:86,t:'Jesus ressuscita Lázaro',th:'milagres'}]},
+    {name:'Seção 13', lessons:[
+      {n:87,t:'Uma refeição especial',th:'morte'},
+      {n:88,t:'Os inimigos prendem Jesus',th:'morte'},
+      {n:89,t:'Pedro diz que não conhece Jesus',th:'morte'},
+      {n:90,t:'A morte de Jesus',th:'morte'},
+      {n:91,t:'A ressurreição de Jesus',th:'morte'},
+      {n:92,t:'Jesus aparece para seus discípulos',th:'morte'},
+      {n:93,t:'Jesus volta para o céu',th:'morte'}]},
+    {name:'Seção 14', lessons:[
+      {n:94,t:'Os discípulos recebem espírito santo',th:'paulo'},
+      {n:95,t:'Eles pregaram com coragem',th:'paulo'},
+      {n:96,t:'Jesus escolhe Saulo',th:'paulo'},
+      {n:97,t:'Cornélio aprende sobre Jeová',th:'paulo'},
+      {n:98,t:'Muitos se tornam cristãos',th:'paulo'},
+      {n:99,t:'Um guarda se torna cristão',th:'paulo'},
+      {n:100,t:'Paulo e Timóteo',th:'paulo'},
+      {n:101,t:'Paulo viaja para Roma',th:'paulo'},
+      {n:102,t:'As visões de João',th:'reino'},
+      {n:103,t:'A Terra vai ser um paraíso!',th:'reino'}]}
+   ]},
+ { id:'b2', emoji:'🌟', short:'Seja Feliz para Sempre!',
+   title:'Seja Feliz para Sempre! — Um Curso da Bíblia para Você', count:60,
+   url:'https://www.jw.org/pt/biblioteca/livros/seja-feliz-para-sempre/',
+   sections:[
+    {name:'Parte 1', lessons:[
+      {n:1,t:'Como a Bíblia pode ajudar você?',th:'biblia'},
+      {n:2,t:'A Bíblia nos dá esperança',th:'reino'},
+      {n:3,t:'Será que você pode acreditar na Bíblia?',th:'biblia'},
+      {n:4,t:'Quem é Deus?',th:'deus'},
+      {n:5,t:'A Bíblia é a mensagem de Deus para nós',th:'biblia'},
+      {n:6,t:'Como a vida começou?',th:'criacao'},
+      {n:7,t:'Conheça mais a Jeová',th:'deus'},
+      {n:8,t:'Você pode ser amigo de Jeová',th:'deus'},
+      {n:9,t:'A oração fortalece sua amizade com Deus',th:'oracao'},
+      {n:10,t:'Como as reuniões das Testemunhas de Jeová podem ajudar você?',th:'vidacrista'},
+      {n:11,t:'Como você pode aproveitar ao máximo a leitura da Bíblia?',th:'biblia'},
+      {n:12,t:'O que vai ajudar você a continuar estudando a Bíblia?',th:'vidacrista'}]},
+    {name:'Parte 2', lessons:[
+      {n:13,t:'Como as religiões falsas afastam as pessoas de Deus?',th:'vidacrista'},
+      {n:14,t:'O que temos que fazer para Deus aceitar nossa adoração?',th:'deus'},
+      {n:15,t:'Quem é Jesus?',th:'jesus'},
+      {n:16,t:'O que Jesus fez quando esteve na Terra?',th:'jesus'},
+      {n:17,t:'Que tipo de pessoa é Jesus?',th:'jesus'},
+      {n:18,t:'Como saber quem são os cristãos verdadeiros',th:'vidacrista'},
+      {n:19,t:'Será que as Testemunhas de Jeová são cristãos de verdade?',th:'vidacrista'},
+      {n:20,t:'Como a congregação está organizada?',th:'vidacrista'},
+      {n:21,t:'Como as boas novas são pregadas?',th:'vidacrista'},
+      {n:22,t:'Como você pode falar das boas novas para outros?',th:'vidacrista'},
+      {n:23,t:'Batismo — Um alvo que vale a pena ter!',th:'vidacrista'},
+      {n:24,t:'Quem são os anjos, e o que eles fazem?',th:'biblia'},
+      {n:25,t:'Qual é o objetivo de Deus para nós?',th:'reino'},
+      {n:26,t:'Por que a maldade e o sofrimento existem?',th:'reino'},
+      {n:27,t:'Como a morte de Jesus pode nos salvar?',th:'morte'},
+      {n:28,t:'Como mostrar gratidão pelo que Jeová e Jesus fizeram por você',th:'amor'},
+      {n:29,t:'O que acontece quando a pessoa morre?',th:'reino'},
+      {n:30,t:'As pessoas que você ama podem voltar a viver!',th:'reino'},
+      {n:31,t:'O que é o Reino de Deus?',th:'reino'},
+      {n:32,t:'O Reino de Deus já está governando!',th:'reino'},
+      {n:33,t:'O que o Reino de Deus vai fazer?',th:'reino'}]},
+    {name:'Parte 3', lessons:[
+      {n:34,t:'Como podemos mostrar nosso amor por Jeová?',th:'amor'},
+      {n:35,t:'Como podemos tomar boas decisões',th:'vidacrista'},
+      {n:36,t:'Sempre seja honesto',th:'vidacrista'},
+      {n:37,t:'O que a Bíblia diz sobre trabalho e dinheiro?',th:'vidacrista'},
+      {n:38,t:'Dê valor ao presente da vida',th:'vidacrista'},
+      {n:39,t:'O ponto de vista de Deus sobre o sangue',th:'vidacrista'},
+      {n:40,t:'Como podemos ser limpos aos olhos de Deus?',th:'vidacrista'},
+      {n:41,t:'O que a Bíblia diz sobre sexo?',th:'vidacrista'},
+      {n:42,t:'O que a Bíblia diz sobre se casar e ficar solteiro?',th:'vidacrista'},
+      {n:43,t:'O que a Bíblia diz sobre as bebidas alcoólicas?',th:'vidacrista'},
+      {n:44,t:'Será que todos os feriados agradam a Deus?',th:'vidacrista'},
+      {n:45,t:'O que significa ser neutro?',th:'vidacrista'},
+      {n:46,t:'Por que se dedicar a Jeová e ser batizado?',th:'vidacrista'},
+      {n:47,t:'Você está pronto para ser batizado?',th:'vidacrista'}]},
+    {name:'Parte 4', lessons:[
+      {n:48,t:'Escolha bem os amigos',th:'amor'},
+      {n:49,t:'Como ter uma família feliz? — Parte 1',th:'vidacrista'},
+      {n:50,t:'Como ter uma família feliz? — Parte 2',th:'vidacrista'},
+      {n:51,t:'Como agradar a Jeová pelo modo como falamos?',th:'vidacrista'},
+      {n:52,t:'Por que é importante pensar na nossa roupa e aparência?',th:'vidacrista'},
+      {n:53,t:'Como escolher bem as diversões?',th:'vidacrista'},
+      {n:54,t:'O que o escravo fiel e prudente faz?',th:'vidacrista'},
+      {n:55,t:'Apoie a sua congregação',th:'vidacrista'},
+      {n:56,t:'Faça sua parte para manter a união',th:'vidacrista'},
+      {n:57,t:'E se você cometer um pecado grave?',th:'vidacrista'},
+      {n:58,t:'Continue leal a Jeová',th:'vidacrista'},
+      {n:59,t:'Enfrente perseguição com coragem!',th:'daniel'},
+      {n:60,t:'Continue a fortalecer sua amizade com Jeová',th:'oracao'}]}
+   ]}
+];
+
+let activeBook = 'b1';
+function renderBookTabs(){
+  $('#bookTabs').innerHTML = BOOKS.map(b=>`
+    <button class="book-tab ${b.id===activeBook?'on':''}" data-book="${b.id}" type="button">
+      <span class="bemo">${b.emoji}</span>
+      <span class="binfo"><b>${esc(b.short)}</b><small>${b.count} lições</small></span>
+    </button>`).join('');
+}
+function renderLessons(filter=''){
+  const b=BOOKS.find(x=>x.id===activeBook);
+  const f=noAcc((filter||'').toLowerCase().trim());
+  let html='', any=false;
+  for(const sec of b.sections){
+    const rows=sec.lessons.filter(l=> !f || noAcc((l.n+' '+l.t).toLowerCase()).includes(f));
+    if(!rows.length) continue;
+    any=true;
+    html+=`<div class="lesson-sec">${esc(sec.name)}</div>`;
+    html+=rows.map(l=>`<button class="lesson-row" type="button" data-n="${l.n}"><span class="rn">${l.n}</span><span class="rt">${esc(l.t)}</span></button>`).join('');
+  }
+  $('#lessonScroll').innerHTML = any?html:'<div class="lesson-none">Nenhuma lição encontrada. 🔎</div>';
+}
+function renderCatalog(){ renderBookTabs(); renderLessons(); }
+$('#bookTabs').addEventListener('click', e=>{
+  const b=e.target.closest('.book-tab'); if(!b) return;
+  activeBook=b.dataset.book; renderBookTabs(); $('#lessonSearch').value=''; renderLessons();
+});
+$('#lessonSearch').addEventListener('input', e=>renderLessons(e.target.value));
+$('#lessonScroll').addEventListener('click', e=>{
+  const r=e.target.closest('.lesson-row'); if(!r) return;
+  openCatalogLesson(activeBook, +r.dataset.n);
+});
+function openCatalogLesson(bookId, n){
+  const b=BOOKS.find(x=>x.id===bookId); if(!b) return;
+  let lesson=null;
+  for(const sec of b.sections){ const f=sec.lessons.find(l=>l.n===n); if(f){ lesson=f; break; } }
+  if(!lesson) return;
+  const topic = TOPICS.find(t=>t.id===lesson.th) || TOPICS.find(t=>t.id==='biblia');
+  LESSON = buildLesson(topic, {
+    title: lesson.t, src: b.url, kind:'licao',
+    book: `${b.short} · Lição ${n}`, emoji: topic.emoji
+  });
+  showLesson();
+}
+
+/* =====================================================
+   INIT
+   ===================================================== */
+renderCatalog();
+applyTheme();
+liveValidate();
+
+</script>
+</body>
+</html>
