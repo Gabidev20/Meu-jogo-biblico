@@ -517,6 +517,8 @@ a{color:var(--grape)}
 
 <div id="confetti" aria-hidden="true"></div>
 
+<!-- Bancos de perguntas por lição (um pacote exclusivo por lição dos 2 livros). -->
+<script src="packs.js"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -1277,13 +1279,19 @@ function detectKind(url){
 let LESSON = null;
 function buildLesson(topic, opts={}){
   const L = JSON.parse(JSON.stringify(topic));   // cópia editável
+  // garante os arrays (pacotes ou temas sempre têm; defensivo contra dados incompletos)
+  L.mc = Array.isArray(L.mc)?L.mc:[]; L.tf = Array.isArray(L.tf)?L.tf:[];
+  L.essay = Array.isArray(L.essay)?L.essay:[]; L.kw = Array.isArray(L.kw)?L.kw:[];
+  L.pairs = Array.isArray(L.pairs)?L.pairs:[];
+  if(!L.verse) L.verse={t:'A tua palavra é a verdade.', r:'João 17:17'};
   L.kind = opts.kind || (opts.url ? detectKind(opts.url) : 'artigo');
   L.src  = opts.src  || (opts.url ? opts.url.href : '');
   if(opts.title) L.title = opts.title;
   if(opts.emoji) L.emoji = opts.emoji;
+  if(opts.slug)  L.slug  = opts.slug;
   L.book = opts.book || '';        // ex.: "Aprenda com as Histórias da Bíblia · Lição 5"
   // Questionário = mistura de múltipla escolha + verdadeiro/falso (10 a 20)
-  L.quizCount = Math.min(20, Math.max(10, L.mc.length + L.tf.length));
+  L.quizCount = Math.min(20, Math.max(1, L.mc.length + L.tf.length));
   return L;
 }
 
@@ -1450,7 +1458,8 @@ $('#genForm').addEventListener('submit', e=>{
     return;
   }
   const topic=pickTopic(r.url);
-  LESSON=buildLesson(topic, {url:r.url});
+  // ID temporário da lição colada (vincula o conteúdo gerado a este link)
+  LESSON=buildLesson(topic, {url:r.url, slug:'url-'+hashStr(r.url.href)});
   showLesson();
 });
 
@@ -2141,10 +2150,15 @@ function openCatalogLesson(bookId, n){
   let lesson=null;
   for(const sec of b.sections){ const f=sec.lessons.find(l=>l.n===n); if(f){ lesson=f; break; } }
   if(!lesson) return;
-  const topic = TOPICS.find(t=>t.id===lesson.th) || TOPICS.find(t=>t.id==='biblia');
-  LESSON = buildLesson(topic, {
-    title: lesson.t, src: b.url, kind:'licao',
-    book: `${b.short} · Lição ${n}`, emoji: topic.emoji
+  const slug = bookId+'-'+n;
+  // Prioridade ABSOLUTA: o pacote exclusivo da lição (PACKS[slug]).
+  // O tema (lesson.th) é só uma rede de segurança caso o pacote falte.
+  const pack = (typeof PACKS!=='undefined' && PACKS && PACKS[slug]) ? PACKS[slug] : null;
+  const base = pack || TOPICS.find(t=>t.id===lesson.th) || TOPICS.find(t=>t.id==='biblia');
+  LESSON = buildLesson(base, {
+    title: lesson.t, src: b.url, kind:'licao', slug,
+    book: `${b.short} · Lição ${n}`,
+    emoji: (pack && pack.emoji) || base.emoji
   });
   showLesson();
 }
